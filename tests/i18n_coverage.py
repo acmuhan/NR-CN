@@ -18,7 +18,12 @@ FILES = [
     "OptiScaler/dlssnr/DlssNr_MenuControls.cpp",
     "OptiScaler/dlssnr/DlssNr_PipelineUi.h",
 ]
-TR = re.compile(r"MI18N::Tr\(")
+# (name, pattern); both paths end up in MI18N::Tr().
+PATHS = [
+    ("MI18N::Tr()", re.compile(r"MI18N::Tr\(")),
+    # \b keeps ShowHelpMarker / SeparatorWithHelpMarker out.
+    ("HelpMarker()", re.compile(r"\bHelpMarker\(")),
+]
 SKIP = re.compile(r"^%[-0-9.#lh\*]*[diufFxsclvp]$")
 
 # Not prose, so deliberately left untranslated: single symbols, separators, plain numbers,
@@ -86,21 +91,27 @@ def literals_at(text: str, start: int):
 
 def main() -> int:
     table = json.loads((ROOT / "OptiScaler/menu/locale/zh_CN.json").read_text(encoding="utf-8"))
-    missing, checked = [], 0
-    for path in FILES:
-        text = (ROOT / path).read_text(encoding="utf-8-sig")
-        for match in TR.finditer(text):
-            key, _ = literals_at(text, match.end())
-            if key is None:
-                continue
-            checked += 1
-            if SKIP.match(key) or key in NON_PROSE or key.strip() == "":
-                continue
-            if key not in table:
-                line = text.count("\n", 0, match.start()) + 1
-                missing.append(f"{path}:{line}: {key!r}")
+    missing, checked, total = [], {}, 0
+    for name, pattern in PATHS:
+        count = 0
+        for path in FILES:
+            text = (ROOT / path).read_text(encoding="utf-8-sig")
+            for match in pattern.finditer(text):
+                key, _ = literals_at(text, match.end())
+                if key is None:
+                    continue
+                count += 1
+                if SKIP.match(key) or key in NON_PROSE or key.strip() == "":
+                    continue
+                if key not in table:
+                    line = text.count("\n", 0, match.start()) + 1
+                    missing.append(f"{path}:{line}: {key!r}")
+        checked[name] = count
+        total += count
 
-    print(f"MI18N::Tr() call sites with literals: {checked}")
+    for name, count in checked.items():
+        print(f"{name} call sites with literals: {count}")
+    print(f"call sites with literals: {total}")
     print(f"table entries: {len(table)}")
     print(f"missing entries: {len(missing)}")
     for entry in missing:
