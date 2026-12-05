@@ -29,9 +29,11 @@ NAMES = [
     "TextUnformatted", "TextWrapped", "TextDisabled", "TextColored", "Text", "LabelText", "BulletText",
     "Button", "SmallButton", "Checkbox", "RadioButton", "BeginCombo", "Selectable", "MenuItem",
     "BeginTabItem", "CollapsingHeader", "SeparatorText", "SetTooltip", "TreeNodeEx", "TreeNode",
-    "InputTextWithHint", "ProgressBar", "Combo", "SeparatorWithHelpMarker", "ShowHelpMarker", "HelpMarker",
+    "InputTextWithHint", "ProgressBar", "Combo", "SeparatorWithHelpMarker", "ShowHelpMarker", "HelpMarker", "TextLinkOpenURL",
 ]
 CALL = re.compile(r"\bImGui::(" + "|".join(sorted(NAMES, key=len, reverse=True)) + r")\s*\(")
+LABEL_ARG = {"TextColored": 1}  # ImGui::TextColored(col, fmt, ...)
+
 SKIP = re.compile(r"^(?:%[-0-9.#lh\*]*[diufFxsclvp]|-+[0-9.]+|#+[A-Za-z_0-9]*)$")
 
 
@@ -83,6 +85,34 @@ def first_arg(arguments):
     return arguments
 
 
+def nth_arg(arguments, index):
+    """The index-th top-level argument, or None."""
+    depth, in_str, escape, start, seen = 0, False, False, 0, 0
+    for i, ch in enumerate(arguments):
+        if in_str:
+            if escape:
+                escape = False
+            elif ch == "\\\\":
+                escape = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            if seen == index:
+                return arguments[start:i]
+            seen += 1
+            start = i + 1
+    if seen == index:
+        return arguments[start:]
+    return None
+
+
 def literals_only(expr):
     """True when expr is one or more string literals and nothing else."""
     i, n, found = 0, len(expr), False
@@ -108,9 +138,18 @@ def literals_only(expr):
     return found
 
 
+def format_only(text):
+    """True for a pure printf layout such as "%-12s %4.1fms": specifiers, spaces and
+    punctuation only, no words to translate."""
+    stripped = re.sub(r"%[-0-9.#lh\*]*[diufFxsclvp]", "", text)
+    # A bare unit after the last specifier ("%-12s %4.1fms") is still layout, not prose.
+    tokens = re.sub(r"\b(?:ms|fps|FPS|s|x|X|MB|GB|%)\b", "", stripped)
+    return text.strip() != "" and tokens.strip(" \t:,-/()[]|") == ""
+
+
 def skip(text):
     """Tokens we never wrap: ImGui ids, pure format strings, numbers."""
-    return bool(SKIP.match(text))
+    return bool(SKIP.match(text)) or format_only(text)
 
 
 def one_line(text, start, index):
@@ -131,7 +170,9 @@ def process(root, path, apply):
             arguments, end = parse_args(text, match.end())
         except ValueError:
             continue
-        head = first_arg(arguments)
+        head = nth_arg(arguments, LABEL_ARG.get(name, 0))
+        if head is None:
+            continue
         span = head.strip()
         if not literals_only(head):
             continue

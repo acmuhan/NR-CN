@@ -371,6 +371,9 @@ inline void MenuCommon::ReInitUpscaler()
 void MenuCommon::SeparatorWithHelpMarker(const char* label, const char* tip)
 {
     auto marker = "(?) ";
+    // The separator title used to reach ImGui untranslated and stayed English.
+    const std::string translated = MI18N::Tr(label);
+    label = translated.c_str();
     ImGui::SeparatorTextEx(0, label, ImGui::FindRenderedTextEnd(label),
                            ImGui::CalcTextSize(marker, ImGui::FindRenderedTextEnd(marker)).x);
     ShowHelpMarker(tip);
@@ -2376,13 +2379,14 @@ void MenuCommon::RenderMainMenuHeaderMessages(RenderMenuContext& ctx)
         if (versionStatus.updateAvailable && !versionStatus.latestTag.empty())
         {
             ImGui::Spacing();
-            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)), "Update available: %s (current %s)",
-                               versionStatus.latestTag.c_str(), currentVersionText.c_str());
+            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
+                               MI18N::Tr("Update available: %s (current %s)"), versionStatus.latestTag.c_str(),
+                               currentVersionText.c_str());
 
             if (!versionStatus.latestUrl.empty())
             {
                 ImGui::SameLine();
-                ImGui::TextLinkOpenURL("Open release page", versionStatus.latestUrl.c_str());
+                ImGui::TextLinkOpenURL(MI18N::Tr("Open release page"), versionStatus.latestUrl.c_str());
             }
 
             ImGui::Spacing();
@@ -2630,7 +2634,8 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
         if (primaryGpu.dlssCapable && !state.NVNGX_DLSS_Path.has_value())
         {
             ImGui::Spacing();
-            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)), "nvngx_dlss.dll not found, DLSS disabled!");
+            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
+                               MI18N::Tr("nvngx_dlss.dll not found, DLSS disabled!"));
         }
     }
 
@@ -2856,7 +2861,8 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
                     if (state.currentFsr4Preset.has_value())
                         ImGui::TextDisabled(MI18N::Tr("(Active: %d)"), state.currentFsr4Preset.value());
                     else if (FSR4ModelSelection::IsInt8FsrHooked())
-                        ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)), "(Potential FSR3 fallback)");
+                        ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
+                                           MI18N::Tr("(Potential FSR3 fallback)"));
                     else
                         ImGui::TextDisabled(MI18N::Tr("(Failed to hook)"));
                 }
@@ -3056,7 +3062,8 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
 
             if (overridden)
             {
-                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)), "Presets are overridden externally");
+                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
+                                   MI18N::Tr("Presets are overridden externally"));
                 ShowHelpMarker("This usually happens due to using tools\n"
                                "such as Nvidia App or Nvidia Inspector");
                 // ImGui::Text("Selecting setting below will disable that external override\n"
@@ -3229,18 +3236,19 @@ static void RenderAdaUnlockOptions(Config* config, const MfgUnlock::Status& stat
     else if (status.KernelsRewritten > 0)
     {
         const bool ptx = status.TemporalAttempted == MfgUnlock::TemporalMethod::Ptx;
-        ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), "Applied: %s, %u %s",
-                           ptx ? "rewrite blend weight" : "reuse Blackwell kernel", status.KernelsRewritten,
-                           ptx ? "descriptor(s)" : "kernel group(s)");
+        ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), MI18N::Tr("Applied: %s, %u %s"),
+                           ptx ? MI18N::Tr("rewrite blend weight") : MI18N::Tr("reuse Blackwell kernel"),
+                           status.KernelsRewritten, ptx ? MI18N::Tr("descriptor(s)") : MI18N::Tr("kernel group(s)"));
     }
     else
     {
-        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), "Not applied: %s.",
-                           status.TemporalDetail.empty() ? "no reason recorded" : status.TemporalDetail.c_str());
+        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), MI18N::Tr("Not applied: %s."),
+                           status.TemporalDetail.empty() ? MI18N::Tr("no reason recorded")
+                                                         : status.TemporalDetail.c_str());
     }
 
     if (status.ModuleFound && status.TemporalAttempted != resolved)
-        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), "Save Settings and restart to apply.");
+        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), MI18N::Tr("Save Settings and restart to apply."));
 
     ImGui::Spacing();
 
@@ -3266,15 +3274,15 @@ static void RenderAdaUnlockOptions(Config* config, const MfgUnlock::Status& stat
     }
     else if (pacing == "patched")
     {
-        ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), "Applied at %u site(s).", status.FlipSites);
+        ImGui::TextColored(ImVec4(0.4f, 0.9f, 0.5f, 1.0f), MI18N::Tr("Applied at %u site(s)."), status.FlipSites);
     }
     else if (pacing != "off")
     {
-        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), "Not applied: %s.", status.FlipMetering);
+        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), MI18N::Tr("Not applied: %s."), status.FlipMetering);
     }
 
     if (!pacing.empty() && softwarePacing != status.FlipRequested)
-        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), "Save Settings and restart to apply.");
+        ImGui::TextColored(ImVec4(0.95f, 0.70f, 0.20f, 1.0f), MI18N::Tr("Save Settings and restart to apply."));
 
     ImGui::Unindent();
 }
@@ -3304,16 +3312,17 @@ static void RenderDlssgTelemetry()
     const ImVec4 green(0.4f, 0.9f, 0.5f, 1.0f);
     const ImVec4 amber(0.95f, 0.70f, 0.20f, 1.0f);
 
-    ImGui::TextColored(agrees ? green : amber, "Game asked %uX, sent %uX, Streamline presented %u (max seen %u)",
-                       requestedX, sentX, presented, telemetry.maxPresented.load(std::memory_order_relaxed));
+    ImGui::TextColored(agrees ? green : amber,
+                       MI18N::Tr("Game asked %uX, sent %uX, Streamline presented %u (max seen %u)"), requestedX, sentX,
+                       presented, telemetry.maxPresented.load(std::memory_order_relaxed));
 
     if (result != 0)
-        ImGui::TextColored(amber, "slDLSSGSetOptions returned sl::Result %u for that request.", result);
+        ImGui::TextColored(amber, MI18N::Tr("slDLSSGSetOptions returned sl::Result %u for that request."), result);
 
     // Only when the symptom is there: 3X or more sent, fewer presented, and nothing pacing in software.
     if (result == 0 && sentX > 2 && presented < sentX && MfgUnlock::UnlockedMax() > 0 && !MfgUnlock::SoftwarePacing())
-        ImGui::TextColored(amber,
-                           "If the picture froze: try Software frame pacing under RTX 40 (Ada) MFG Unlock Options.");
+        ImGui::TextColored(
+            amber, MI18N::Tr("If the picture froze: try Software frame pacing under RTX 40 (Ada) MFG Unlock Options."));
 }
 #endif
 
@@ -3615,7 +3624,7 @@ void MenuCommon::RenderFrameGenerationSelection(RenderMenuContext& ctx)
         {
             ImGui::Spacing();
             ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.0f, 1.f)),
-                               "Save Settings and restart to apply the changes");
+                               MI18N::Tr("Save Settings and restart to apply the changes"));
             ImGui::Spacing();
         }
 
@@ -4215,18 +4224,19 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
         if (restartNeeded)
         {
             ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
-                               "Restart the game to apply correct XeFG settings!");
+                               MI18N::Tr("Restart the game to apply correct XeFG settings!"));
         }
         else
         {
             if (!correctMVs)
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
-                                   "Requires disabling dilated motion vectors");
+                                   MI18N::Tr("Requires disabling dilated motion vectors"));
 
             if (!ignoreChecks && state.realExclusiveFullscreen)
             {
                 cantActivate = true;
-                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "Borderless display mode required!");
+                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
+                                   MI18N::Tr("Borderless display mode required!"));
             }
 
             if (!ignoreChecks && outputIsHdr)
@@ -4235,7 +4245,8 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
                     state.currentSwapchainDesc.BufferDesc.Format <= DXGI_FORMAT_R16G16B16A16_SINT)
                 {
                     cantActivate = true;
-                    ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.0f, 0.0f, 1.f)), "XeFG only supports HDR10");
+                    ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.0f, 0.0f, 1.f)),
+                                       MI18N::Tr("XeFG only supports HDR10"));
                 }
             }
         }
@@ -4401,7 +4412,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             if (state.currentSwapchainDesc.BufferDesc.Format >= DXGI_FORMAT_R32G32B32A32_TYPELESS &&
                 state.currentSwapchainDesc.BufferDesc.Format <= DXGI_FORMAT_R16G16B16A16_SINT)
             {
-                ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.0f, 0.0f, 1.f)), "DLSSG only supports HDR10");
+                ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.0f, 0.0f, 1.f)), MI18N::Tr("DLSSG only supports HDR10"));
             }
         }
 
@@ -4413,7 +4424,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
         }
         else
         {
-            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "OFF");
+            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), MI18N::Tr("OFF"));
         }
 
         bool fgActive = config->FGEnabled.value_or_default();
@@ -4805,12 +4816,12 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
         else if (state.activeFgOutput == FGOutput::FSRFG && !FfxApiProxy::IsFGReady())
         {
             ImGui::TextColored(toneMapColor({ 1.0f, 0.0f, 0.0f, 1.0f }),
-                               "amd_fidelityfx_dx12.dll is missing!"); // Probably never will be visible
+                               MI18N::Tr("amd_fidelityfx_dx12.dll is missing!")); // Probably never will be visible
         }
         else if (state.activeFgOutput == FGOutput::XeFG && XeFGProxy::Module() == nullptr)
         {
             ImGui::TextColored(toneMapColor({ 1.0f, 0.0f, 0.0f, 1.0f }),
-                               "libxess_fg.dll is missing!"); // Probably never will be visible
+                               MI18N::Tr("libxess_fg.dll is missing!")); // Probably never will be visible
         }
     }
 
@@ -4825,7 +4836,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             if (!state.nukemsFgFileAvailable)
             {
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
-                                   "Please put dlssg_to_fsr3_amd_is_better.dll into OptiScaler folder");
+                                   MI18N::Tr("Please put dlssg_to_fsr3_amd_is_better.dll into OptiScaler folder"));
             }
         }
         else if (activeNvngxFg == FGNvngxReplacement::Arturs)
@@ -4836,11 +4847,11 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             if (!state.artursFgFileAvailable)
             {
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
-                                   "Please put dlss-enabler-headless.dll into OptiScaler folder");
+                                   MI18N::Tr("Please put dlss-enabler-headless.dll into OptiScaler folder"));
             }
 
             ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
-                               "Using a subset of features from DLSS Enabler");
+                               MI18N::Tr("Using a subset of features from DLSS Enabler"));
         }
         else if (activeNvngxFg == FGNvngxReplacement::FFX)
         {
@@ -4860,7 +4871,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
 
             if (!ReflexHooks::isReflexHooked())
             {
-                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "Reflex not hooked");
+                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), MI18N::Tr("Reflex not hooked"));
                 ImGui::Text(MI18N::Tr("If you are using an AMD/Intel GPU, then make sure you have Fakenvapi"));
             }
             else if (ReflexHooks::dlssgFrameCountToGenerate() == 0 && !dmfgActive)
@@ -4880,7 +4891,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
                 }
                 else
                 {
-                    ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "OFF");
+                    ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), MI18N::Tr("OFF"));
                 }
 
                 // Issue mostly shows up on AMD on Windows on pre-RDNA3 in some non-UE games
@@ -4904,7 +4915,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             else if (state.swapchainApi == Vulkan)
             {
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
-                                   "DLSSG is purposefully disabled when this menu is visible");
+                                   MI18N::Tr("DLSSG is purposefully disabled when this menu is visible"));
                 ImGui::Spacing();
             }
         }
@@ -5121,13 +5132,13 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             if (state.fsrfgInputActive)
             {
                 if (fgOutput->IsActive())
-                    ImGui::TextColored(toneMapColor(ImVec4(0.f, 1.f, 0.25f, 1.f)), "ON");
+                    ImGui::TextColored(toneMapColor(ImVec4(0.f, 1.f, 0.25f, 1.f)), MI18N::Tr("ON"));
                 else
-                    ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.647f, 0.0f, 1.f)), "ACTIVATE FG");
+                    ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.647f, 0.0f, 1.f)), MI18N::Tr("ACTIVATE FG"));
             }
             else
             {
-                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "OFF");
+                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), MI18N::Tr("OFF"));
                 ImGui::Text(MI18N::Tr("Please select FSR Frame Generation in the game options\n"
                                       "You might need to select FSR first"));
             }
@@ -5157,7 +5168,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
 
         if (!ReflexHooks::isReflexHooked())
         {
-            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "Reflex not hooked");
+            ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), MI18N::Tr("Reflex not hooked"));
             ImGui::Text(MI18N::Tr("If you are using an AMD/Intel GPU, then make sure you have fakenvapi"));
         }
         else if (fgOutput != nullptr)
@@ -5167,13 +5178,13 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             if ((state.fgLastFrame - state.dlssgLastFrame) < 3)
             {
                 if (fgOutput->IsActive())
-                    ImGui::TextColored(toneMapColor(ImVec4(0.f, 1.f, 0.25f, 1.f)), "ON");
+                    ImGui::TextColored(toneMapColor(ImVec4(0.f, 1.f, 0.25f, 1.f)), MI18N::Tr("ON"));
                 else
-                    ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.647f, 0.0f, 1.f)), "ACTIVATE FG");
+                    ImGui::TextColored(toneMapColor(ImVec4(1.0f, 0.647f, 0.0f, 1.f)), MI18N::Tr("ACTIVATE FG"));
             }
             else
             {
-                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "OFF");
+                ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), MI18N::Tr("OFF"));
                 ImGui::Text(MI18N::Tr("Please select DLSS Frame Generation in the game options\n"
                                       "You might need to select DLSS first"));
             }
@@ -5319,8 +5330,8 @@ void MenuCommon::RenderFramerateSettings(RenderMenuContext& ctx)
             if (state.rtssReflexInjection && fakenvapiMode == LowLatencyMode::AntiLag2 &&
                 config->FGOutput.value_or_default() == FGOutput::FSRFG)
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.8f, 0.f, 1.f)),
-                                   "Using RTSS Reflex injection with FSR Anti-Lag 2.0 and FSR FG "
-                                   "might cause issues");
+                                   MI18N::Tr("Using RTSS Reflex injection with FSR Anti-Lag 2.0 and FSR FG "
+                                             "might cause issues"));
         }
         else
         {
@@ -5347,7 +5358,7 @@ void MenuCommon::RenderFramerateSettings(RenderMenuContext& ctx)
         if (state.reflexShowWarning)
         {
             ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
-                               "Using Reflex's limit with FSR FG has performance overhead");
+                               MI18N::Tr("Using Reflex's limit with FSR FG has performance overhead"));
 
             ImGui::Spacing();
         }
@@ -5445,7 +5456,8 @@ void MenuCommon::RenderFakenvapiSettings(RenderMenuContext& ctx)
     if (activeForceXeLL != forceXell)
     {
         ImGui::Spacing();
-        ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.0f, 1.f)), "Save INI and restart to apply the changes");
+        ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.0f, 1.f)),
+                           MI18N::Tr("Save INI and restart to apply the changes"));
         ImGui::Spacing();
     }
 
@@ -7602,8 +7614,9 @@ void MenuCommon::RenderMainMenuBottomBar(RenderMenuContext& ctx)
     if (state.nvngxIniDetected)
     {
         ImGui::Spacing();
-        ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
-                           "nvngx.ini detected, please move over to using OptiScaler.ini and delete the old config");
+        ImGui::TextColored(
+            toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)),
+            MI18N::Tr("nvngx.ini detected, please move over to using OptiScaler.ini and delete the old config"));
         ImGui::Spacing();
     }
 
@@ -8016,6 +8029,14 @@ void MenuCommon::Init(HWND InHwnd, bool isUWP)
 {
     // Reset shutdown flag in case of re-init
     State::Instance().isShuttingDown = false;
+
+    // Optional [Menu] LocaleFile=... overrides the compiled-in translations. Loading it here
+    // means a translator only has to edit the JSON and restart, not rebuild OptiScaler.
+    {
+        const std::string localeFile =
+            Config::Instance()->LocaleFile.has_value() ? wstring_to_string(Config::Instance()->LocaleFile.value()) : "";
+        MI18N::LoadOverrideFile(localeFile.c_str());
+    }
 
     HWND oldHandle = nullptr;
 

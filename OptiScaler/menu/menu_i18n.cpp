@@ -7,7 +7,17 @@
 #include "menu_i18n.h"
 
 #include <array>
+#include <atomic>
+#include <exception>
+#include <filesystem>
+#include <fstream>
+#include <mutex>
 #include <string>
+#include <unordered_map>
+
+#include <json.hpp>
+
+#include <Util.h>
 
 #include <Windows.h>
 
@@ -59,7 +69,87 @@ const std::array<char, MAX_PATH>& Narrow()
     }();
     return narrow;
 }
+// Entries read from an optional locale file, looked up before the compiled-in table.
+// std::unordered_map keeps the std::string values stable, so the const char* Tr() hands
+// to ImGui stays valid for the rest of the run.
+struct OverrideTable
+{
+    std::mutex lock;
+    std::atomic<bool> loaded { false };
+    std::unordered_map<std::string, std::string> entries;
+};
+
+OverrideTable& Overrides()
+{
+    static OverrideTable table;
+    return table;
+}
 } // namespace
+
+const char* FromOverride(const char* en, std::size_t len)
+{
+    OverrideTable& table = Overrides();
+    // (@loaded) is set before rendering starts, so readers take no lock: the map is only
+    // rebuilt by LoadOverrideFile() during init, never while a frame is being drawn.
+    if (!table.loaded.load(std::memory_order_acquire))
+        return nullptr;
+    const auto it = table.entries.find(std::string { en, len });
+    return it != table.entries.end() ? it->second.c_str() : nullptr;
+}
+
+std::size_t LoadOverrideFile(const char* path)
+{
+    OverrideTable& table = Overrides();
+    std::lock_guard<std::mutex> guard(table.lock);
+
+    table.loaded.store(false, std::memory_order_release);
+    table.entries.clear();
+
+    // No ini override: use the shipped file next to the DLL when there is one. Still
+    // embedded-table only when it is absent, so a bare install keeps working.
+    const bool explicitPath = path != nullptr && *path != '\0';
+    std::filesystem::path file { explicitPath ? path : "locale/zh_CN.json" };
+    if (file.is_relative())
+        file = Util::DllPath().parent_path() / file;
+
+    std::ifstream stream(file, std::ios::binary);
+    if (!stream)
+    {
+        if (explicitPath)
+            LOG_WARN("Menu localization: locale file not found: {}", file.string());
+        else
+            LOG_DEBUG("Menu localization: no locale file at {}, using the compiled-in table", file.string());
+        return 0;
+    }
+
+    try
+    {
+        nlohmann::json document;
+        stream >> document;
+        if (!document.is_object())
+        {
+            LOG_WARN("Menu localization: {} is not a JSON object", file.string());
+            return 0;
+        }
+
+        for (const auto& [key, value] : document.items())
+        {
+            if (key.empty() || !value.is_string())
+                continue;
+            table.entries.insert_or_assign(key, value.get<std::string>());
+        }
+    }
+    catch (const std::exception& error)
+    {
+        table.entries.clear();
+        LOG_WARN("Menu localization: failed to read {}: {}", file.string(), error.what());
+        return 0;
+    }
+
+    table.loaded.store(true, std::memory_order_release);
+    LOG_INFO("Menu localization: {} overrides {} entries from {}", table.entries.size(), EntryCount(), file.string());
+    return table.entries.size();
+}
 
 const char* TrList(const char* items)
 {

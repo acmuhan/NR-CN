@@ -417,6 +417,12 @@ These can be changed from the in-game menu with real-time results.
 ; In-game ImGui menu scale
 ; 1.0 to 2.0 - Default (auto) is 1.0
 Scale=auto
+
+; Menu translation file, a UTF-8 JSON object {"English": "translation"}
+; Entries override the translations compiled into OptiScaler, so menu wording can be
+; changed without rebuilding. Relative paths resolve against OptiScaler.dll.
+; Default (auto) is locale\zh_CN.json next to OptiScaler.dll
+LocaleFile=auto
 ```
 
 These can be changed from the in-game menu with real-time results.

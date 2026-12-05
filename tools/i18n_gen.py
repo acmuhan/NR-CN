@@ -20,6 +20,7 @@ HEADER = """// Generated from menu/locale/zh_CN.json by tools/i18n_gen.py. Do no
 #include "menu_i18n.h"
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 
@@ -64,6 +65,9 @@ const char* Tr(const char* en)
     if (en == nullptr || *en == '\\0')
         return en;
 
+    if (const char* translated = FromOverride(en, std::char_traits<char>::length(en)); translated != nullptr)
+        return translated;
+
     const auto& index = Index();
     const auto it = index.find(std::string_view { en });
     return it != index.end() ? it->second : en;
@@ -73,6 +77,9 @@ const char* Tr(const char* en, std::size_t len)
 {
     if (en == nullptr || len == 0)
         return en;
+
+    if (const char* translated = FromOverride(en, len); translated != nullptr)
+        return translated;
 
     const auto& index = Index();
     const auto it = index.find(std::string_view { en, len });

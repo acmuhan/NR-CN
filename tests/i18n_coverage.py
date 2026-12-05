@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
-"""Check that every menu label routed through MI18N::Tr() has a zh_CN entry.
+"""Check that every menu string reaching ImGui has a zh_CN entry.
 
-Parses the C++ sources, decodes string-literal escapes, joins adjacent literals the way
-the compiler would, and reports keys that are missing from menu/locale/zh_CN.json.
+Scans the C++ sources for the call sites whose text ends up on screen:
+  MI18N::Tr()                 already routed explicitly
+  ShowHelpMarker()            tip -> ShowTooltip -> ImGui::TextUnformatted(MI18N::Tr(tip))
+  SeparatorWithHelpMarker()   both the label and the tip
+  HelpMarker()                the DlssNr variant
+  ImGui::Text*/TextColored    direct literals that were never routed (a bug, reported separately)
+
+String literals are decoded, adjacent literals are joined the way the compiler joins them,
+and every key is looked up in menu/locale/zh_CN.json. Comments are stripped first so
+documented-out code is not counted, and a TextColored colour argument is skipped instead of
+being mistaken for the label.
+
 Run from the repository root: python tests/i18n_coverage.py
+Exit code 0 only when nothing is missing and no ImGui text literal bypasses MI18N.
 """
 import json
 import pathlib
@@ -14,20 +25,29 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 FILES = [
     "OptiScaler/menu/menu_common.cpp",
     "OptiScaler/menu/menu_common.h",
+    "OptiScaler/menu/menu_dx11.cpp",
+    "OptiScaler/menu/menu_dx12.cpp",
+    "OptiScaler/menu/menu_dx_base.cpp",
+    "OptiScaler/menu/menu_overlay_base.cpp",
+    "OptiScaler/menu/menu_overlay_dx.cpp",
+    "OptiScaler/menu/menu_overlay_vk.cpp",
     "OptiScaler/dlssnr/DlssNr_Menu.cpp",
     "OptiScaler/dlssnr/DlssNr_MenuControls.cpp",
     "OptiScaler/dlssnr/DlssNr_PipelineUi.h",
 ]
-# (name, pattern); both paths end up in MI18N::Tr().
-PATHS = [
-    ("MI18N::Tr()", re.compile(r"MI18N::Tr\(")),
-    # \b keeps ShowHelpMarker / SeparatorWithHelpMarker out.
-    ("HelpMarker()", re.compile(r"\bHelpMarker\(")),
+# (label, call regex, index of the display-text argument)
+ROUTES = [
+    ("MI18N::Tr()", re.compile(r"\bMI18N::Tr\("), 0),
+    ("ShowHelpMarker()", re.compile(r"\bShowHelpMarker\("), 0),
+    ("SeparatorWithHelpMarker() label", re.compile(r"\bSeparatorWithHelpMarker\("), 0),
+    ("SeparatorWithHelpMarker() tip", re.compile(r"\bSeparatorWithHelpMarker\("), 1),
+    ("HelpMarker()", re.compile(r"\bHelpMarker\("), 0),
 ]
-SKIP = re.compile(r"^%[-0-9.#lh\*]*[diufFxsclvp]$")
-
-# Not prose, so deliberately left untranslated: single symbols, separators, plain numbers,
-# and lines that are only a technical identifier plus printf fields (dll names, API names).
+# ImGui text calls: a literal here was never routed, so it is an error even if translated.
+IMGUI_TEXT = re.compile(r"\bImGui::(TextColored|TextDisabled|TextWrapped|TextUnformatted|Text)\s*\(")
+IMGUI_TEXT_ARG = {"TextColored": 1}
+# ImGui ids ("##2"), numbers, and pure printf layouts ("%-12s %4.1fms") are not prose.
+SKIP = re.compile(r"^(?:%[-0-9.#lh\*]*[diufFxsclvp]|-+[0-9.]+|#+[A-Za-z_0-9]*)$")
 NON_PROSE = {
     "R",
     " | ",
@@ -52,71 +72,173 @@ NON_PROSE = {
 }
 
 
-def decode(literal_body: str) -> str:
+def strip_comments(text: str) -> str:
+    """Blank out // and /* */ while keeping offsets and line numbers, without touching strings."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        if ch in "\"'":
+            quote = ch
+            i += 1
+            while i < n:
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == quote:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "/":
+            while i < n and text[i] != "\n":
+                out[i] = " "
+                i += 1
+            continue
+        if ch == "/" and i + 1 < n and text[i + 1] == "*":
+            out[i] = out[i + 1] = " "
+            i += 2
+            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+                if text[i] != "\n":
+                    out[i] = " "
+                i += 1
+            if i < n:
+                out[i] = out[i + 1] = " "
+                i += 2
+            continue
+        i += 1
+    return "".join(out)
+
+
+def split_args(text: str, start: int):
+    """Top-level argument spans of a call whose '(' ends at @start."""
+    depth, i, spans = 1, start, []
+    arg_start = i
+    while i < len(text):
+        ch = text[i]
+        if ch in "\"'":
+            quote = ch
+            i += 1
+            while i < len(text):
+                if text[i] == "\\":
+                    i += 2
+                    continue
+                if text[i] == quote:
+                    break
+                i += 1
+            i += 1
+            continue
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth == 0:
+                spans.append((arg_start, i))
+                return spans
+        elif ch == "," and depth == 1:
+            spans.append((arg_start, i))
+            arg_start = i + 1
+        i += 1
+    return spans
+
+
+def literals_only(expr: str):
+    """(joined text) when expr is one or more string literals and nothing else, else None."""
+    i, n, parts = 0, len(expr), []
+    while i < n:
+        while i < n and expr[i] in " \t\r\n":
+            i += 1
+        if i >= n:
+            break
+        if expr[i] != '"':
+            return None
+        i += 1
+        begin = i
+        while i < n:
+            if expr[i] == "\\":
+                i += 2
+                continue
+            if expr[i] == '"':
+                break
+            i += 1
+        parts.append(decode(expr[begin:i]))
+        i += 1
+    return "".join(parts) if parts else None
+
+
+def decode(body: str) -> str:
     out, i = [], 0
-    while i < len(literal_body):
-        ch = literal_body[i]
+    mapping = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
+    while i < len(body):
+        ch = body[i]
         if ch != "\\":
             out.append(ch)
             i += 1
             continue
-        nxt = literal_body[i + 1]
-        mapping = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
+        nxt = body[i + 1] if i + 1 < len(body) else ""
         out.append(mapping.get(nxt, nxt))
         i += 2
     return "".join(out)
 
 
-def literals_at(text: str, start: int):
-    """Return (joined text, end index) when a run of string literals starts at @start."""
-    i, parts = start, []
-    while True:
-        while i < len(text) and text[i] in " \t\r\n":
-            i += 1
-        if i >= len(text) or text[i] != '"':
-            break
-        i += 1
-        begin = i
-        while i < len(text):
-            if text[i] == "\\":
-                i += 2
-                continue
-            if text[i] == '"':
-                break
-            i += 1
-        parts.append(decode(text[begin:i]))
-        i += 1
-    return ("".join(parts), i) if parts else (None, start)
+def format_only(text: str) -> bool:
+    stripped = re.sub(r"%[-0-9.#lh\*]*[diufFxsclvp]", "", text)
+    tokens = re.sub(r"\b(?:ms|fps|FPS|s|x|X|MB|GB|%)\b", "", stripped)
+    return text.strip() != "" and tokens.strip(" \t:,-/()[]|") == ""
+
+
+def is_prose(key: str) -> bool:
+    return key.strip() != "" and not SKIP.match(key) and key not in NON_PROSE and not format_only(key)
 
 
 def main() -> int:
     table = json.loads((ROOT / "OptiScaler/menu/locale/zh_CN.json").read_text(encoding="utf-8"))
-    missing, checked, total = [], {}, 0
-    for name, pattern in PATHS:
+    missing, unwrapped, counts = [], [], {}
+
+    for label, pattern, index in ROUTES:
         count = 0
         for path in FILES:
-            text = (ROOT / path).read_text(encoding="utf-8-sig")
+            text = strip_comments((ROOT / path).read_text(encoding="utf-8-sig"))
             for match in pattern.finditer(text):
-                key, _ = literals_at(text, match.end())
+                spans = split_args(text, match.end())
+                if len(spans) <= index:
+                    continue
+                key = literals_only(text[spans[index][0] : spans[index][1]])
                 if key is None:
                     continue
                 count += 1
-                if SKIP.match(key) or key in NON_PROSE or key.strip() == "":
+                if not is_prose(key):
                     continue
                 if key not in table:
                     line = text.count("\n", 0, match.start()) + 1
                     missing.append(f"{path}:{line}: {key!r}")
-        checked[name] = count
-        total += count
+        counts[label] = count
 
-    for name, count in checked.items():
-        print(f"{name} call sites with literals: {count}")
-    print(f"call sites with literals: {total}")
+    for path in FILES:
+        text = strip_comments((ROOT / path).read_text(encoding="utf-8-sig"))
+        for match in IMGUI_TEXT.finditer(text):
+            spans = split_args(text, match.end())
+            index = IMGUI_TEXT_ARG.get(match.group(1), 0)
+            if len(spans) <= index:
+                continue
+            key = literals_only(text[spans[index][0] : spans[index][1]])
+            if key is None or not is_prose(key):
+                continue
+            line = text.count("\n", 0, match.start()) + 1
+            unwrapped.append(f"{path}:{line}: {match.group(1)}({key!r})")
+
+    total = sum(counts.values())
+    for label, count in counts.items():
+        print(f"{label} call sites with literals: {count}")
+    print(f"routed call sites with literals: {total}")
     print(f"table entries: {len(table)}")
     print(f"missing entries: {len(missing)}")
     for entry in missing:
-        print("  " + entry)
-    return 1 if missing else 0
+        print("  missing " + entry)
+    print(f"ImGui text literals not routed through MI18N::Tr(): {len(unwrapped)}")
+    for entry in unwrapped:
+        print("  unwrapped " + entry)
+    return 1 if missing or unwrapped else 0
 
 
 if __name__ == "__main__":

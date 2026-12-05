@@ -600,6 +600,7 @@ bool Config::Reload(std::filesystem::path iniPath)
 
             FontSize.set_from_config(readFloat("Menu", "FontSize"));
             TTFFontPath.set_from_config(readWString("Menu", "TTFFontPath"));
+            LocaleFile.set_from_config(readWString("Menu", "LocaleFile"));
 
             FGShortcutKey.set_from_config(readInt("Menu", "FGShortcutKey"));
 
@@ -1569,6 +1570,8 @@ bool Config::SaveIni(std::filesystem::path destination)
         ini.SetValue("Menu", "FontSize", GetFloatValue(Instance()->FontSize.value_for_config()).c_str());
         ini.SetValue("Menu", "TTFFontPath",
                      wstring_to_string(Instance()->TTFFontPath.value_for_config_or(L"auto")).c_str());
+        ini.SetValue("Menu", "LocaleFile",
+                     wstring_to_string(Instance()->LocaleFile.value_for_config_or(L"auto")).c_str());
 
         ini.SetValue("Menu", "LightTheme", GetBoolValue(Instance()->LightTheme.value_for_config()).c_str());
         ini.SetValue("Menu", "OverlaysUseTheme", GetBoolValue(Instance()->OverlaysUseTheme.value_for_config()).c_str());

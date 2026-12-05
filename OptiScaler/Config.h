@@ -496,6 +496,9 @@ class Config
     CustomOptional<bool> DisableSplash { false };
     CustomOptional<float> FontSize { 14.0f };
     CustomOptional<std::wstring, NoDefault> TTFFontPath;
+    /// Optional UTF-8 JSON {"English": "translation"} overriding the compiled-in menu table.
+    /// Relative paths resolve against OptiScaler.dll.
+    CustomOptional<std::wstring, NoDefault> LocaleFile;
     CustomOptional<int> FGShortcutKey { VK_END };
     CustomOptional<bool> LightTheme { false };
     CustomOptional<bool> OverlaysUseTheme { false };
