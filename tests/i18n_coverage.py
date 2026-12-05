@@ -21,6 +21,31 @@ FILES = [
 TR = re.compile(r"MI18N::Tr\(")
 SKIP = re.compile(r"^%[-0-9.#lh\*]*[diufFxsclvp]$")
 
+# Not prose, so deliberately left untranslated: single symbols, separators, plain numbers,
+# and lines that are only a technical identifier plus printf fields (dll names, API names).
+NON_PROSE = {
+    "R",
+    " | ",
+    "(%d)",
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "8",
+    "16",
+    "nvngx_dlss : %s",
+    "nvngx_dlssd : %s",
+    "nvngx.dll: %s",
+    "nvngx replacement: %s",
+    "libxess: %s",
+    "D3D11 %s| %s %d.%d.%d%s",
+    "D3D12 %s| %s %d.%d.%d",
+    "Vulkan %s| %s %d.%d.%d%s",
+    "%dx%d -> %dx%d (%.1f) [%dx%d (%.1f)]",
+    "%08x, %s->%s, Count: %llu, %s",
+}
+
 
 def decode(literal_body: str) -> str:
     out, i = [], 0
@@ -69,7 +94,7 @@ def main() -> int:
             if key is None:
                 continue
             checked += 1
-            if SKIP.match(key) or key.strip() == "":
+            if SKIP.match(key) or key in NON_PROSE or key.strip() == "":
                 continue
             if key not in table:
                 line = text.count("\n", 0, match.start()) + 1
