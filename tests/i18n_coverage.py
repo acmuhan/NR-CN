@@ -6,7 +6,10 @@ Scans the C++ sources for the call sites whose text ends up on screen:
   ShowHelpMarker()            tip -> ShowTooltip -> ImGui::TextUnformatted(MI18N::Tr(tip))
   SeparatorWithHelpMarker()   both the label and the tip
   HelpMarker()                the DlssNr variant
-  ImGui::Text*/TextColored    direct literals that were never routed (a bug, reported separately)
+  ImGui::Text*/TextColored    display-text arguments that were never routed (a bug, reported
+                              separately); this covers a plain literal as well as an expression
+                              such as a ternary or concatenation that carries prose literals, so a
+                              `? "a" : "b"` cannot slip through as "not a literal'
 
 String literals are decoded, adjacent literals are joined the way the compiler joins them,
 and every key is looked up in menu/locale/zh_CN.json. Comments are stripped first so
@@ -166,6 +169,39 @@ def literals_only(expr: str):
     return "".join(parts) if parts else None
 
 
+def mask_routed(expr: str) -> str:
+    """Blank out MI18N::Tr(...)/TrList(...) spans so already-translated text is not reported."""
+    out = list(expr)
+    for match in re.finditer(r"\bMI18N::(?:Tr|TrList)\s*\(", expr):
+        for begin, end in split_args(expr, match.end()):
+            for i in range(match.start(), end):
+                out[i] = " "
+    return "".join(out)
+
+
+def prose_literals(expr: str):
+    """Decoded string literals in expr that look like prose (any position, not only the first)."""
+    found, i, n = [], 0, len(expr)
+    while i < n:
+        if expr[i] == '"':
+            i += 1
+            begin = i
+            while i < n:
+                if expr[i] == "\\":
+                    i += 2
+                    continue
+                if expr[i] == '"':
+                    break
+                i += 1
+            text = decode(expr[begin:i])
+            if is_prose(text):
+                found.append(text)
+            i += 1
+            continue
+        i += 1
+    return found
+
+
 def decode(body: str) -> str:
     out, i = [], 0
     mapping = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
@@ -182,6 +218,8 @@ def decode(body: str) -> str:
 
 
 def format_only(text: str) -> bool:
+    # std::format placeholders ("{}", "{:>4}") are layout, not prose.
+    text = re.sub(r"\{[^{}]*\}", "", text)
     stripped = re.sub(r"%[-0-9.#lh\*]*[diufFxsclvp]", "", text)
     tokens = re.sub(r"\b(?:ms|fps|FPS|s|x|X|MB|GB|%)\b", "", stripped)
     return text.strip() != "" and tokens.strip(" \t:,-/()[]|") == ""
@@ -214,6 +252,7 @@ def main() -> int:
                     missing.append(f"{path}:{line}: {key!r}")
         counts[label] = count
 
+    routed = re.compile(r"\bMI18N::(?:Tr|TrList)\s*\(")
     for path in FILES:
         text = strip_comments((ROOT / path).read_text(encoding="utf-8-sig"))
         for match in IMGUI_TEXT.finditer(text):
@@ -221,11 +260,19 @@ def main() -> int:
             index = IMGUI_TEXT_ARG.get(match.group(1), 0)
             if len(spans) <= index:
                 continue
-            key = literals_only(text[spans[index][0] : spans[index][1]])
-            if key is None or not is_prose(key):
-                continue
+            arg = text[spans[index][0] : spans[index][1]]
+            if routed.search(arg) and not mask_routed(arg).strip():
+                continue  # the whole argument is one Tr()/TrList() call: already routed
             line = text.count("\n", 0, match.start()) + 1
-            unwrapped.append(f"{path}:{line}: {match.group(1)}({key!r})")
+            key = literals_only(arg)
+            if key is not None:
+                if is_prose(key):
+                    unwrapped.append(f"{path}:{line}: {match.group(1)}({key!r})")
+                continue
+            # Not a plain literal: still an error when the expression carries English prose,
+            # as in `TextWrapped(flag ? "..." : "...")`. Text already inside Tr() is masked.
+            for prose in prose_literals(arg if not routed.search(arg) else mask_routed(arg)):
+                unwrapped.append(f"{path}:{line}: {match.group(1)}() arg {index} carries {prose!r}")
 
     total = sum(counts.values())
     for label, count in counts.items():

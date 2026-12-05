@@ -39,10 +39,11 @@ static void RenderPlacement(Config* config)
     if (placement.deferred)
     {
         ImGui::TextWrapped(MI18N::Tr("Private upscale: %s"), DlssNr::DeferredDlssStatus().c_str());
-        ImGui::TextWrapped(finishedPicture ? "The game processes clean input through SR/RR and its effects. The "
-                                             "separately upscaled NR edit is applied to the finished picture."
-                                           : "The game processes clean input through SR/RR. The separately upscaled NR "
-                                             "edit is applied after upscale.");
+        ImGui::TextWrapped(finishedPicture
+                               ? MI18N::Tr("The game processes clean input through SR/RR and its effects. The "
+                                           "separately upscaled NR edit is applied to the finished picture.")
+                               : MI18N::Tr("The game processes clean input through SR/RR. The separately upscaled NR "
+                                           "edit is applied after upscale."));
     }
 }
 
