@@ -1,6 +1,7 @@
 #pragma once
 
 #include <imgui/imgui.h>
+#include <menu/menu_i18n.h>
 
 class Config;
 
@@ -16,7 +17,7 @@ inline void HelpMarker(const char* tip)
     {
         ImGui::BeginTooltip();
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 40.0f);
-        ImGui::TextUnformatted(tip);
+        ImGui::TextUnformatted(MI18N::Tr(tip));
         ImGui::PopTextWrapPos();
         ImGui::EndTooltip();
     }
