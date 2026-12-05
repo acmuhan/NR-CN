@@ -29,7 +29,7 @@ NAMES = [
     "TextUnformatted", "TextWrapped", "TextDisabled", "TextColored", "Text", "LabelText", "BulletText",
     "Button", "SmallButton", "Checkbox", "RadioButton", "BeginCombo", "Selectable", "MenuItem",
     "BeginTabItem", "CollapsingHeader", "SeparatorText", "SetTooltip", "TreeNodeEx", "TreeNode",
-    "InputTextWithHint", "ProgressBar", "SeparatorWithHelpMarker", "ShowHelpMarker", "HelpMarker",
+    "InputTextWithHint", "ProgressBar", "Combo", "SeparatorWithHelpMarker", "ShowHelpMarker", "HelpMarker",
 ]
 CALL = re.compile(r"\bImGui::(" + "|".join(sorted(NAMES, key=len, reverse=True)) + r")\s*\(")
 SKIP = re.compile(r"^(?:%[-0-9.#lh\*]*[diufFxsclvp]|-+[0-9.]+|#+[A-Za-z_0-9]*)$")

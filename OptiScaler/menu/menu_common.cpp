@@ -607,12 +607,12 @@ template <HasDefaultValue B> void MenuCommon::AddResourceBarrier(std::string nam
 
     if (ImGui::BeginCombo(name.c_str(), selectedName))
     {
-        if (ImGui::Selectable(states[0], !value->has_value()))
+        if (ImGui::Selectable(MI18N::Tr(states[0]), !value->has_value()))
             value->reset();
 
         for (int n = 1; n < 28; n++)
         {
-            if (ImGui::Selectable(states[n], selected == values[n]))
+            if (ImGui::Selectable(MI18N::Tr(states[n]), selected == values[n]))
                 *value = values[n];
         }
 
@@ -2694,7 +2694,7 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
                 {
                     for (int n = 0; n < 6; n++)
                     {
-                        if (ImGui::Selectable(models[n], (config->NetworkModel.value_or_default() == n)))
+                        if (ImGui::Selectable(MI18N::Tr(models[n]), (config->NetworkModel.value_or_default() == n)))
                         {
                             config->NetworkModel = n;
                             state.newBackend = currentBackend;
@@ -2787,7 +2787,7 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
                         currentColorSpace = 1;
 
                     ImGui::SetNextItemWidth(150.0f * menuResScale);
-                    if (ImGui::Combo("Input Color Space", &currentColorSpace, MI18N::TrList(colorSpaces) , IM_ARRAYSIZE(colorSpaces)))
+                    if (ImGui::Combo(MI18N::Tr("Input Color Space"), &currentColorSpace, MI18N::TrList(colorSpaces, IM_ARRAYSIZE(colorSpaces))))
                     {
                         bool isSrgb = (currentColorSpace == 2);
                         bool isPq = (currentColorSpace == 3);
@@ -2824,7 +2824,7 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
                         currentPresetIdx = 0;
 
                     ImGui::SetNextItemWidth(150.0f * menuResScale);
-                    if (ImGui::Combo("FSR4 Preset", &currentPresetIdx, MI18N::TrList(presets) , IM_ARRAYSIZE(presets)))
+                    if (ImGui::Combo(MI18N::Tr("FSR4 Preset"), &currentPresetIdx, MI18N::TrList(presets, IM_ARRAYSIZE(presets))))
                     {
                         if (currentPresetIdx == 0)
                             config->Fsr4Preset.reset();
@@ -3200,7 +3200,7 @@ static void RenderAdaUnlockOptions(Config* config, const MfgUnlock::Status& stat
     const std::string chosen = config->FGDLSSGAdaTemporalFix.value_or("Auto");
     int index = chosen == "Retarget" ? 1 : chosen == "Ptx" ? 2 : 0;
 
-    if (ImGui::Combo("Frame timing fix##ada", &index, MI18N::TrList(options) , 3))
+    if (ImGui::Combo(MI18N::Tr("Frame timing fix##ada"), &index, MI18N::TrList(options, 3))
     {
         const char* stored[] = { "Auto", "Retarget", "Ptx" };
         config->FGDLSSGAdaTemporalFix = std::string(stored[index]);
@@ -3877,14 +3877,14 @@ void MenuCommon::RenderFrameGenerationSelection(RenderMenuContext& ctx)
                             for (size_t i = 0; i < currentSourceCount; i++)
                             {
 
-                                if (ImGui::Selectable(ftSources[i], currentSet == i))
+                                if (ImGui::Selectable(MI18N::Tr(ftSources[i]), currentSet == i))
                                 {
                                     LOG_DEBUG("FTInput has changed {} -> {}", ftSources[currentSet], ftSources[i]);
                                     config->FTInput = (FrameTimeSource) i;
                                 }
 
                                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                                    ImGui::SetTooltip(ftSourceInfos[i]);
+                                    ImGui::SetTooltip(MI18N::Tr(ftSourceInfos[i]));
                             }
 
                             ImGui::EndCombo();
@@ -6401,7 +6401,7 @@ void MenuCommon::RenderLoggingSettings(RenderMenuContext& ctx)
         {
             for (int n = 0; n < 5; n++)
             {
-                if (ImGui::Selectable(logLevels[n], (config->LogLevel.value_or_default() == n)))
+                if (ImGui::Selectable(MI18N::Tr(logLevels[n]), (config->LogLevel.value_or_default() == n)))
                 {
                     config->LogLevel = n;
                     spdlog::default_logger()->set_level(
@@ -6913,7 +6913,7 @@ void MenuCommon::RenderFpsOverlaySettings(RenderMenuContext& ctx)
         {
             for (int n = 0; n < std::size(fpsPosition); n++)
             {
-                if (ImGui::Selectable(fpsPosition[n], (config->FpsOverlayPosition.value_or_default() == n)))
+                if (ImGui::Selectable(MI18N::Tr(fpsPosition[n]), (config->FpsOverlayPosition.value_or_default() == n)))
                     config->FpsOverlayPosition = (FpsOverlayPos) n;
             }
 
@@ -6928,7 +6928,7 @@ void MenuCommon::RenderFpsOverlaySettings(RenderMenuContext& ctx)
         {
             for (int n = 0; n < std::size(fpsType); n++)
             {
-                if (ImGui::Selectable(fpsType[n], (config->FpsOverlayType.value_or_default() == n)))
+                if (ImGui::Selectable(MI18N::Tr(fpsType[n]), (config->FpsOverlayType.value_or_default() == n)))
                     config->FpsOverlayType = (FpsOverlay) n;
             }
 
@@ -7518,7 +7518,7 @@ void MenuCommon::RenderMainMenuBottomBar(RenderMenuContext& ctx)
     {
         for (int n = 0; n < std::size(uiScales); n++)
         {
-            if (ImGui::Selectable(uiScales[n], (_selectedScale == n)))
+            if (ImGui::Selectable(MI18N::Tr(uiScales[n]), (_selectedScale == n)))
             {
                 _selectedScale = n;
 
@@ -7684,7 +7684,7 @@ void MenuCommon::RenderMipmapBiasWindow(RenderMenuContext& ctx, ImGuiWindowFlags
             {
                 for (int n = 0; n < 6; n++)
                 {
-                    if (ImGui::Selectable(q[n], (_mipmapUpscalerQuality == n)))
+                    if (ImGui::Selectable(MI18N::Tr(q[n]), (_mipmapUpscalerQuality == n)))
                     {
                         _mipmapUpscalerQuality = n;
 

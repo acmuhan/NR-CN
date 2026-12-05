@@ -228,9 +228,9 @@ void RenderMenu(Config* config, float menuResScale)
         {
             ScopedIndent denoiseIndent {};
             int step = std::clamp(config->DlssNrDenoiseFirstStep.value_or_default(), 0, 2);
-            if (ImGui::Combo("Second step", &step,
-                             "Game upscaler again, jitter zeroed\0Private DLSS SR, jitter zeroed\0Edit onto the raw "
-                             "render, then the game upscaler\0"))
+            if (ImGui::Combo(MI18N::Tr("Second step"), &step,
+                             MI18N::TrList("Game upscaler again, jitter zeroed\0Private DLSS SR, jitter zeroed\0"
+                                           "Edit onto the raw render, then the game upscaler\0")))
                 config->DlssNrDenoiseFirstStep = step;
             HelpMarker(
                 "Game upscaler again: the game's upscaler receives the NR'd clean image. Simple, but the second pass "
@@ -243,7 +243,8 @@ void RenderMenu(Config* config, float menuResScale)
             if (step == 2)
             {
                 int edit = config->DlssNrDenoiseFirstEdit.value_or_default() == 1 ? 1 : 0;
-                if (ImGui::Combo("Edit as", &edit, "Difference (added)\0Ratio (multiplied)\0"))
+                if (ImGui::Combo(MI18N::Tr("Edit as"), &edit,
+                                 MI18N::TrList("Difference (added)\0Ratio (multiplied)\0")))
                     config->DlssNrDenoiseFirstEdit = edit;
                 HelpMarker("Ratio multiplies each raw pixel by NR / clean, so every noisy sample keeps its own hue "
                            "and only its brightness and tint move. Recommended.\nDifference adds NR - clean as an "
@@ -276,7 +277,8 @@ void RenderMenu(Config* config, float menuResScale)
                                "the misalignment instead of removing it. If edges look worse with the shift on than "
                                "off, flip this.");
                     int kernel = std::clamp(config->DlssNrDenoiseFirstKernel.value_or_default(), 0, 2);
-                    if (ImGui::Combo("Edit resampling", &kernel, "Bilinear\0Catmull-Rom\0Lanczos 2\0"))
+                    if (ImGui::Combo(MI18N::Tr("Edit resampling"), &kernel,
+                                     MI18N::TrList("Bilinear\0Catmull-Rom\0Lanczos 2\0")))
                         config->DlssNrDenoiseFirstKernel = kernel;
                     HelpMarker("How the edit is interpolated at the shifted position. Bilinear is soft and never "
                                "overshoots. Catmull-Rom is sharp with little overshoot. Lanczos 2 is the sharpest "
@@ -297,7 +299,8 @@ void RenderMenu(Config* config, float menuResScale)
         if (placement.deferred && !nativePrivateVk)
         {
             int backend = (int) GetPrivateUpscaler(config->DlssNrPrivateUpscaler.value_or_default());
-            if (ImGui::Combo("Private NR upscaler", &backend, "DLSS\0FSR 2.2\0FSR (FidelityFX)\0XeSS\0"))
+            if (ImGui::Combo(MI18N::Tr("Private NR upscaler"), &backend,
+                             MI18N::TrList("DLSS\0FSR 2.2\0FSR (FidelityFX)\0XeSS\0")))
                 config->DlssNrPrivateUpscaler = backend;
             HelpMarker(
                 "Upscales only the NR edit, with or without game RR. FSR (FidelityFX) and XeSS need their runtimes.");

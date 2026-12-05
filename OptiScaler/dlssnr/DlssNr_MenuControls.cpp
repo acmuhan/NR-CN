@@ -170,7 +170,7 @@ void RenderInput(Config* config)
         if (ds < 0 || ds >= IM_ARRAYSIZE(dsNames))
             ds = (int) Scaler::Lanczos3;
 
-        if (ImGui::Combo("Downscaler (NR)", &ds, MI18N::TrList(dsNames) , IM_ARRAYSIZE(dsNames)))
+        if (ImGui::Combo(MI18N::Tr("Downscaler (NR)"), &ds, MI18N::TrList(dsNames, IM_ARRAYSIZE(dsNames))))
             config->DlssNrScalingDownscaler = (Scaler) ds;
 
         HelpMarker("Downsampling filter for resolutions above 100%.");
@@ -186,7 +186,7 @@ void RenderInput(Config* config)
         };
         int enlarge = (int) std::min(config->DlssNrTransfer.value_or_default(), 5u);
 
-        if (ImGui::Combo("Enlargement", &enlarge, MI18N::TrList(enlargeNames) , IM_ARRAYSIZE(enlargeNames)))
+        if (ImGui::Combo(MI18N::Tr("Enlargement"), &enlarge, MI18N::TrList(enlargeNames, IM_ARRAYSIZE(enlargeNames))))
             config->DlssNrTransfer = (uint32_t) enlarge;
 
         ImGui::EndDisabled();
@@ -201,7 +201,7 @@ void RenderInput(Config* config)
     int reversible = (int) config->DlssNrReversibleMode.value_or_default();
     if (reversible < 0 || reversible > 4)
         reversible = 0;
-    if (ImGui::Combo("HDR mapping (experimental)", &reversible, MI18N::TrList(reversibleNames) , IM_ARRAYSIZE(reversibleNames)))
+    if (ImGui::Combo(MI18N::Tr("HDR mapping (experimental)"), &reversible, MI18N::TrList(reversibleNames, IM_ARRAYSIZE(reversibleNames))))
         config->DlssNrReversibleMode = (uint32_t) reversible;
 
     HelpMarker("HDR mapping curve. Replace bypasses strength and highlight controls.");
@@ -212,7 +212,7 @@ void RenderInput(Config* config)
     const char* exposureNames[] = { "Manual", "Game exposure", "Automatic HDR exposure" };
     const auto source = config->DlssNrWhitePointSource.value_or_default();
     int selected = source == 3 ? 2 : source == 1 ? 1 : 0;
-    if (ImGui::Combo("White point source", &selected, MI18N::TrList(exposureNames) , 3))
+    if (ImGui::Combo(MI18N::Tr("White point source"), &selected, MI18N::TrList(exposureNames, 3))
         config->DlssNrWhitePointSource = selected == 2 ? 3u : static_cast<unsigned>(selected);
     if (selected)
     {
@@ -291,7 +291,7 @@ template <typename Option> static void NrModelCombo(Option* opt, bool allowInher
         for (uint32_t value = 0; value < IM_ARRAYSIZE(names); ++value)
         {
             const bool selected = !inherited && preset == value;
-            if (ImGui::Selectable(names[value], selected))
+            if (ImGui::Selectable(MI18N::Tr(names[value]), selected))
                 *opt = value;
             if (selected)
                 ImGui::SetItemDefaultFocus();
@@ -369,7 +369,7 @@ void RenderModel(Config* config)
     {
         NrModelCombo(&config->DlssNrPreset, false);
         int style = (int) std::min(config->DlssNrStyle.value_or_default(), 2u);
-        if (ImGui::Combo("Style", &style, MI18N::TrList(styles) , IM_ARRAYSIZE(styles)))
+        if (ImGui::Combo(MI18N::Tr("Style"), &style, MI18N::TrList(styles, IM_ARRAYSIZE(styles))))
             config->DlssNrStyle = (uint32_t) style;
         tuning(config->DlssNrIntensity, config->DlssNrLocalStructure, config->DlssNrLocalTone,
                config->DlssNrSkinStructure, config->DlssNrAutoMask);
@@ -382,7 +382,7 @@ void RenderModel(Config* config)
         else
             ImGui::TextDisabled(MI18N::Tr("NR model: inherits pass 1"));
         int style = pass.style.has_value() ? std::clamp((int) pass.style.value(), 0, 2) + 1 : 0;
-        if (ImGui::Combo("Style", &style, MI18N::TrList(inheritedStyles) , IM_ARRAYSIZE(inheritedStyles)))
+        if (ImGui::Combo(MI18N::Tr("Style"), &style, MI18N::TrList(inheritedStyles, IM_ARRAYSIZE(inheritedStyles))))
             pass.style = style ? std::optional<uint32_t>(style - 1) : std::nullopt;
         tuning(pass.intensity, pass.structure, pass.tone, pass.skin, pass.autoMask);
     }
@@ -460,7 +460,7 @@ void RenderInspect(Config* config)
 
     static const char* compareNames[] = { "Off", "Side by side", "Wipe" };
     int compare = (int) config->DlssNrCompare.value_or_default();
-    if (ImGui::Combo("Compare", &compare, MI18N::TrList(compareNames) , IM_ARRAYSIZE(compareNames)))
+    if (ImGui::Combo(MI18N::Tr("Compare"), &compare, MI18N::TrList(compareNames, IM_ARRAYSIZE(compareNames))))
         config->DlssNrCompare = (uint32_t) compare;
 
     HelpMarker("Compare the original and NR output.");
@@ -488,7 +488,7 @@ void RenderInspect(Config* config)
     static const char* debugNames[] = { "Off", "Proxy (what the model sees)", "Model output (raw)",
                                         "Difference (amplified)", "Compressed model input" };
     int debugView = (int) config->DlssNrDebugView.value_or_default();
-    if (ImGui::Combo("Debug view", &debugView, MI18N::TrList(debugNames) , IM_ARRAYSIZE(debugNames)))
+    if (ImGui::Combo(MI18N::Tr("Debug view"), &debugView, MI18N::TrList(debugNames, IM_ARRAYSIZE(debugNames))))
         config->DlssNrDebugView = (uint32_t) debugView;
 
     HelpMarker("Difference is amplified 20x. Grey means unchanged. Proxy and raw model output use unpacked geometry. "

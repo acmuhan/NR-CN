@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Check that every menu label routed through MI18N::Tr() has a zh_CN entry.
+
+Parses the C++ sources, decodes string-literal escapes, joins adjacent literals the way
+the compiler would, and reports keys that are missing from menu/locale/zh_CN.json.
+Run from the repository root: python tests/i18n_coverage.py
+"""
+import json
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+FILES = [
+    "OptiScaler/menu/menu_common.cpp",
+    "OptiScaler/menu/menu_common.h",
+    "OptiScaler/dlssnr/DlssNr_Menu.cpp",
+    "OptiScaler/dlssnr/DlssNr_MenuControls.cpp",
+    "OptiScaler/dlssnr/DlssNr_PipelineUi.h",
+]
+TR = re.compile(r"MI18N::Tr\(")
+SKIP = re.compile(r"^%[-0-9.#lh\*]*[diufFxsclvp]$")
+
+
+def decode(literal_body: str) -> str:
+    out, i = [], 0
+    while i < len(literal_body):
+        ch = literal_body[i]
+        if ch != "\\":
+            out.append(ch)
+            i += 1
+            continue
+        nxt = literal_body[i + 1]
+        mapping = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "'": "'", "0": "\0"}
+        out.append(mapping.get(nxt, nxt))
+        i += 2
+    return "".join(out)
+
+
+def literals_at(text: str, start: int):
+    """Return (joined text, end index) when a run of string literals starts at @start."""
+    i, parts = start, []
+    while True:
+        while i < len(text) and text[i] in " \t\r\n":
+            i += 1
+        if i >= len(text) or text[i] != '"':
+            break
+        i += 1
+        begin = i
+        while i < len(text):
+            if text[i] == "\\":
+                i += 2
+                continue
+            if text[i] == '"':
+                break
+            i += 1
+        parts.append(decode(text[begin:i]))
+        i += 1
+    return ("".join(parts), i) if parts else (None, start)
+
+
+def main() -> int:
+    table = json.loads((ROOT / "OptiScaler/menu/locale/zh_CN.json").read_text(encoding="utf-8"))
+    missing, checked = [], 0
+    for path in FILES:
+        text = (ROOT / path).read_text(encoding="utf-8-sig")
+        for match in TR.finditer(text):
+            key, _ = literals_at(text, match.end())
+            if key is None:
+                continue
+            checked += 1
+            if SKIP.match(key) or key.strip() == "":
+                continue
+            if key not in table:
+                line = text.count("\n", 0, match.start()) + 1
+                missing.append(f"{path}:{line}: {key!r}")
+
+    print(f"MI18N::Tr() call sites with literals: {checked}")
+    print(f"table entries: {len(table)}")
+    print(f"missing entries: {len(missing)}")
+    for entry in missing:
+        print("  " + entry)
+    return 1 if missing else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

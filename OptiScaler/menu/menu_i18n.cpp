@@ -83,6 +83,23 @@ const char* TrList(const char* items)
     return buffer.c_str();
 }
 
+const char* TrList(const char* const* items, int count)
+{
+    if (items == nullptr || count <= 0)
+        return "";
+
+    static thread_local std::string buffer;
+    buffer.clear();
+    for (int i = 0; i < count; ++i)
+    {
+        if (items[i] != nullptr)
+            buffer.append(Tr(items[i]));
+        buffer.push_back('\0');
+    }
+    buffer.push_back('\0');
+    return buffer.c_str();
+}
+
 const char* CjkFontPath()
 {
     const auto& narrow = Narrow();

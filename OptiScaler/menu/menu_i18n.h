@@ -26,6 +26,9 @@ const char* Tr(const char* en, std::size_t len);
 // call, so pass it straight to ImGui.
 const char* TrList(const char* items);
 
+// Same for an ImGui item array, e.g. ImGui::Combo(label, &i, arr, IM_ARRAYSIZE(arr)).
+const char* TrList(const char* const* items, int count);
+
 // Number of compiled-in entries; the key coverage check reports against this.
 std::size_t EntryCount();
 
