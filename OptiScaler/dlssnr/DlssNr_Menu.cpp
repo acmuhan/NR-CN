@@ -9,6 +9,7 @@
 #include "DlssNr_Placement.h"
 #include <Config.h>
 #include <menu/menu_common.h>
+#include <menu/menu_i18n.h>
 #include <algorithm>
 #include <cmath>
 
@@ -27,7 +28,7 @@ static void RenderPlacement(Config* config)
         else if (feature && (feature->Api() != API::DX12 ||
                              (feature->IsWithDx12() && State::Instance().swapchainApi != API::DX11 &&
                               State::Instance().swapchainInteropApi != SwapchainInteropApi::Dx11wDx12)))
-            ImGui::TextWrapped("This option needs DirectX 12 or a DirectX 11 upscaler marked w/Dx12.");
+            ImGui::TextWrapped(MI18N::Tr("This option needs DirectX 12 or a DirectX 11 upscaler marked w/Dx12."));
         else
             ImGui::TextWrapped("%s", DlssNr::FinishedPictureStatus().c_str());
     }
@@ -37,7 +38,7 @@ static void RenderPlacement(Config* config)
                          config->DlssNrResidualAcrossRr.value_or_default(), finishedPicture);
     if (placement.deferred)
     {
-        ImGui::TextWrapped("Private upscale: %s", DlssNr::DeferredDlssStatus().c_str());
+        ImGui::TextWrapped(MI18N::Tr("Private upscale: %s"), DlssNr::DeferredDlssStatus().c_str());
         ImGui::TextWrapped(finishedPicture ? "The game processes clean input through SR/RR and its effects. The "
                                              "separately upscaled NR edit is applied to the finished picture."
                                            : "The game processes clean input through SR/RR. The separately upscaled NR "
@@ -56,7 +57,7 @@ static void RenderStatus(Config* config)
     // An existing model handle does not mean NR is enabled this frame.
     if (!enabled)
     {
-        ImGui::TextDisabled("NR off.");
+        ImGui::TextDisabled(MI18N::Tr("NR off."));
     }
     else if (!dx12.running && !vulkan)
     {
@@ -70,24 +71,24 @@ static void RenderStatus(Config* config)
             ImGui::SameLine();
 
             if (nativeVk)
-                ImGui::TextUnformatted("Restart the game to retry native Vulkan NR.");
-            else if (ImGui::SmallButton("Retry"))
+                ImGui::TextUnformatted(MI18N::Tr("Restart the game to retry native Vulkan NR."));
+            else if (ImGui::SmallButton(MI18N::Tr("Retry")))
                 DlssNr::RetryAfterFailure();
         }
         else if (feature && feature->Api() == API::DX11 && !feature->IsWithDx12())
         {
-            ImGui::TextWrapped("NR needs the D3D12 bridge on D3D11. Choose an upscaler marked w/Dx12 and restart.");
+            ImGui::TextWrapped(MI18N::Tr("NR needs the D3D12 bridge on D3D11. Choose an upscaler marked w/Dx12 and restart."));
         }
         else if (nativeVk && ResolvePlacement(config->DlssNrRunBeforeSr.value_or_default(),
                                               config->DlssNrDeferredDlss.value_or_default(),
                                               config->DlssNrResidualAcrossRr.value_or_default(), finishedPicture)
                                  .deferred)
         {
-            ImGui::TextWrapped("The private edit-upscale path requires DirectX 12 or its bridge. Disable separate edit "
-                               "upscaling to use native Vulkan NR.");
+            ImGui::TextWrapped(MI18N::Tr("The private edit-upscale path requires DirectX 12 or its bridge. Disable separate edit "
+                               "upscaling to use native Vulkan NR."));
         }
         else
-            ImGui::TextUnformatted("Waiting for the upscaler to run.");
+            ImGui::TextUnformatted(MI18N::Tr("Waiting for the upscaler to run."));
     }
     else
     {
@@ -101,19 +102,19 @@ static void RenderStatus(Config* config)
         ImGui::PushStyleColor(ImGuiCol_Text,
                               ImVec4(textColor.x * 0.55f, textColor.y * 0.80f, textColor.z * 0.55f, textColor.w));
         if (ms.has_value())
-            ImGui::Text("Running%s - %.2f ms elapsed%s", vulkan ? " natively on Vulkan" : "", ms.value(), runSuffix);
+            ImGui::Text(MI18N::Tr("Running%s - %.2f ms elapsed%s"), vulkan ? " natively on Vulkan" : "", ms.value(), runSuffix);
         else if (vulkan)
             // Measured but not yet read: the first few frames are still in the query ring.
-            ImGui::Text("Running natively on Vulkan - %llu frames%s", vk.frames, runSuffix);
+            ImGui::Text(MI18N::Tr("Running natively on Vulkan - %llu frames%s"), vk.frames, runSuffix);
         else
-            ImGui::Text("Running.%s", runSuffix);
+            ImGui::Text(MI18N::Tr("Running.%s"), runSuffix);
         ImGui::PopStyleColor();
 
         ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
+        ImGui::TextDisabled(MI18N::Tr("(?)"));
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip("Time between the start and end of NR on the GPU, including delays while other work "
-                              "runs.\nCompare FPS to check the effect on game performance.");
+            ImGui::SetTooltip(MI18N::Tr("Time between the start and end of NR on the GPU, including delays while other work "
+                              "runs.\nCompare FPS to check the effect on game performance."));
 
         if (ms.has_value())
         {
@@ -148,14 +149,14 @@ void RenderMenu(Config* config, float menuResScale)
         if (PipelineUi::CheckboxWrapped("Enable Neural Rendering", &enabled, toggleWidth))
             config->DlssNrEnabled = enabled;
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Enable NR processing.");
+            ImGui::SetTooltip(MI18N::Tr("Enable NR processing."));
 
         bool applyModel = config->DlssNrApplyModel.value_or_default();
         if (PipelineUi::CheckboxWrapped("Apply model", &applyModel, toggleWidth))
             config->DlssNrApplyModel = applyModel;
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip("Show or hide the NR effect. The model still runs when hidden.\nDisable Enable Neural "
-                              "Rendering to stop its GPU cost.");
+            ImGui::SetTooltip(MI18N::Tr("Show or hide the NR effect. The model still runs when hidden.\nDisable Enable Neural "
+                              "Rendering to stop its GPU cost."));
 
         const auto feature = State::Instance().currentFeature;
         const bool rayReconstruction = feature && feature->GetUpscalerType() == Upscaler::DLSSD;
@@ -185,7 +186,7 @@ void RenderMenu(Config* config, float menuResScale)
         }
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip(
-                "Apply NR after game effects and HUD. Early generation carries the edit through a separate upscaler.");
+                MI18N::Tr("Apply NR after game effects and HUD. Early generation carries the edit through a separate upscaler."));
 
         placement = ResolvePlacement(config->DlssNrRunBeforeSr.value_or_default(),
                                      config->DlssNrDeferredDlss.value_or_default(),
@@ -201,8 +202,8 @@ void RenderMenu(Config* config, float menuResScale)
         }
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip(
-                "Keep the game's SR/RR input clean and upscale only the NR edit with a separate non-RR backend."
-                "\nApply after upscale, or at presentation when finished-picture mode is enabled.");
+                MI18N::Tr("Keep the game's SR/RR input clean and upscale only the NR edit with a separate non-RR backend."
+                "\nApply after upscale, or at presentation when finished-picture mode is enabled."));
         ImGui::Spacing();
 
         // Denoise first. Written for people who did not design it: what it does, what it costs, what each knob is.
@@ -251,7 +252,7 @@ void RenderMenu(Config* config, float menuResScale)
                 if (edit == 1)
                 {
                     bool fireflies = config->DlssNrDenoiseFirstFireflyGuard.value_or_default();
-                    if (ImGui::Checkbox("Do not multiply fireflies", &fireflies))
+                    if (ImGui::Checkbox(MI18N::Tr("Do not multiply fireflies"), &fireflies))
                         config->DlssNrDenoiseFirstFireflyGuard = fireflies;
                     HelpMarker("A raw sample far brighter than the clean value is a path-tracing firefly, not a lit "
                                "pixel. Multiplying it by the ratio makes it brighter, and when the camera is still "
@@ -261,7 +262,7 @@ void RenderMenu(Config* config, float menuResScale)
                 }
 
                 bool shift = config->DlssNrDenoiseFirstShift.value_or_default();
-                if (ImGui::Checkbox("Shift the edit by the frame's jitter", &shift))
+                if (ImGui::Checkbox(MI18N::Tr("Shift the edit by the frame's jitter"), &shift))
                     config->DlssNrDenoiseFirstShift = shift;
                 HelpMarker("The clean image sits on a steady pixel grid; the raw render is offset by a sub-pixel "
                            "jitter that changes every frame. Shifting the edit by that jitter lines the two up. "
@@ -269,7 +270,7 @@ void RenderMenu(Config* config, float menuResScale)
                 if (shift)
                 {
                     bool flip = config->DlssNrDenoiseFirstFlipJitter.value_or_default();
-                    if (ImGui::Checkbox("Flip the jitter direction", &flip))
+                    if (ImGui::Checkbox(MI18N::Tr("Flip the jitter direction"), &flip))
                         config->DlssNrDenoiseFirstFlipJitter = flip;
                     HelpMarker("Engines disagree on which way the jitter value points. The wrong direction doubles "
                                "the misalignment instead of removing it. If edges look worse with the shift on than "
@@ -281,13 +282,13 @@ void RenderMenu(Config* config, float menuResScale)
                                "overshoots. Catmull-Rom is sharp with little overshoot. Lanczos 2 is the sharpest "
                                "and can ring around hard edges.");
                     bool clampEdit = config->DlssNrDenoiseFirstNeighbourhoodClamp.value_or_default();
-                    if (ImGui::Checkbox("Clamp the edit to its neighbours", &clampEdit))
+                    if (ImGui::Checkbox(MI18N::Tr("Clamp the edit to its neighbours"), &clampEdit))
                         config->DlssNrDenoiseFirstNeighbourhoodClamp = clampEdit;
                     HelpMarker("Limits the interpolated edit to the range of the four nearest source pixels. Removes "
                                "ringing from the sharper kernels at the cost of a little sharpness.");
                 }
             }
-            ImGui::TextWrapped("Denoise first: %s", DlssNr::DenoiseFirstStatus().c_str());
+            ImGui::TextWrapped(MI18N::Tr("Denoise first: %s"), DlssNr::DenoiseFirstStatus().c_str());
             ImGui::Spacing();
         }
 
@@ -328,7 +329,7 @@ void RenderMenu(Config* config, float menuResScale)
         static constexpr void (*sections[])(Config*) = { RenderPlacement, RenderInput, RenderModel, RenderBlend };
         sections[(int) selected](config);
         ImGui::PopItemWidth();
-        if (ImGui::CollapsingHeader("Inspect NR"))
+        if (ImGui::CollapsingHeader(MI18N::Tr("Inspect NR")))
         {
             ImGui::PushItemWidth(std::min(220.0f * menuResScale, ImGui::GetContentRegionAvail().x * 0.42f));
             RenderInspect(config);

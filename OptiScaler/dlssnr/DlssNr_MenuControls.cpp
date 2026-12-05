@@ -5,6 +5,7 @@
 #include <shaders/dlssnr/DlssNr_Spatial.h>
 #include <Config.h>
 #include <menu/menu_common.h>
+#include <menu/menu_i18n.h>
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -17,7 +18,7 @@ namespace DlssNr::MenuSections
 template <typename Option> static void Checkbox(const char* label, Option& option)
 {
     bool value = option.value_or_default();
-    if (ImGui::Checkbox(label, &value))
+    if (ImGui::Checkbox(MI18N::Tr(label), &value))
         option = value;
 }
 
@@ -26,13 +27,13 @@ static void Slider(const char* label, Option& option, float minimum, float maxim
                    std::optional<float> reset = {}, ImGuiSliderFlags flags = 0)
 {
     float value = option.value_or_default();
-    if (ImGui::SliderFloat(label, &value, minimum, maximum, format, flags))
+    if (ImGui::SliderFloat(MI18N::Tr(label), &value, minimum, maximum, format, flags))
         option = value;
     if (reset)
     {
         ImGui::SameLine();
         ImGui::PushID(label);
-        if (ImGui::SmallButton("Reset"))
+        if (ImGui::SmallButton(MI18N::Tr("Reset")))
             option = *reset;
         ImGui::PopID();
     }
@@ -75,7 +76,7 @@ static void RenderSpatial(Config* config)
     HelpMarker(
         "Keep more model detail in the centre and compress the edges. Model resolution still scales the whole image.");
     bool preview = config->DlssNrDebugView.value_or_default() == 4;
-    if (ImGui::Checkbox("Preview", &preview))
+    if (ImGui::Checkbox(MI18N::Tr("Preview"), &preview))
         config->DlssNrDebugView = preview ? 4u : 0u;
     HelpMarker("Show the packed model input before spatial unpacking, scaled to fill the screen. "
                "This is the same as the Compressed model input debug view. "
@@ -118,7 +119,7 @@ static void RenderSpatial(Config* config)
     slider("Working region vertical shift", pending.shiftY, yShift.first, yShift.second);
     HelpMarker("Extreme shifts can leave an edge with less than one working pixel. Compression then falls back to "
                "ordinary NR; the status above explains why.");
-    if (ImGui::SmallButton("Reset compression layout"))
+    if (ImGui::SmallButton(MI18N::Tr("Reset compression layout")))
     {
         pending = Spatial::Settings {};
         commit = true;
@@ -131,8 +132,8 @@ static void RenderSpatial(Config* config)
     }
     Checkbox("Show centre outline", config->DlssNrSpatialShowCenter);
     Checkbox("Show working region outline", config->DlssNrSpatialShowWork);
-    ImGui::TextWrapped("Centre detail follows Model resolution. Strong edge compression can soften detail or shimmer "
-                       "during movement.");
+    ImGui::TextWrapped(MI18N::Tr("Centre detail follows Model resolution. Strong edge compression can soften detail or shimmer "
+                       "during movement."));
 }
 
 void RenderInput(Config* config)
@@ -169,7 +170,7 @@ void RenderInput(Config* config)
         if (ds < 0 || ds >= IM_ARRAYSIZE(dsNames))
             ds = (int) Scaler::Lanczos3;
 
-        if (ImGui::Combo("Downscaler (NR)", &ds, dsNames, IM_ARRAYSIZE(dsNames)))
+        if (ImGui::Combo("Downscaler (NR)", &ds, MI18N::TrList(dsNames) , IM_ARRAYSIZE(dsNames)))
             config->DlssNrScalingDownscaler = (Scaler) ds;
 
         HelpMarker("Downsampling filter for resolutions above 100%.");
@@ -185,7 +186,7 @@ void RenderInput(Config* config)
         };
         int enlarge = (int) std::min(config->DlssNrTransfer.value_or_default(), 5u);
 
-        if (ImGui::Combo("Enlargement", &enlarge, enlargeNames, IM_ARRAYSIZE(enlargeNames)))
+        if (ImGui::Combo("Enlargement", &enlarge, MI18N::TrList(enlargeNames) , IM_ARRAYSIZE(enlargeNames)))
             config->DlssNrTransfer = (uint32_t) enlarge;
 
         ImGui::EndDisabled();
@@ -200,7 +201,7 @@ void RenderInput(Config* config)
     int reversible = (int) config->DlssNrReversibleMode.value_or_default();
     if (reversible < 0 || reversible > 4)
         reversible = 0;
-    if (ImGui::Combo("HDR mapping (experimental)", &reversible, reversibleNames, IM_ARRAYSIZE(reversibleNames)))
+    if (ImGui::Combo("HDR mapping (experimental)", &reversible, MI18N::TrList(reversibleNames) , IM_ARRAYSIZE(reversibleNames)))
         config->DlssNrReversibleMode = (uint32_t) reversible;
 
     HelpMarker("HDR mapping curve. Replace bypasses strength and highlight controls.");
@@ -211,7 +212,7 @@ void RenderInput(Config* config)
     const char* exposureNames[] = { "Manual", "Game exposure", "Automatic HDR exposure" };
     const auto source = config->DlssNrWhitePointSource.value_or_default();
     int selected = source == 3 ? 2 : source == 1 ? 1 : 0;
-    if (ImGui::Combo("White point source", &selected, exposureNames, 3))
+    if (ImGui::Combo("White point source", &selected, MI18N::TrList(exposureNames) , 3))
         config->DlssNrWhitePointSource = selected == 2 ? 3u : static_cast<unsigned>(selected);
     if (selected)
     {
@@ -283,9 +284,9 @@ template <typename Option> static void NrModelCombo(Option* opt, bool allowInher
                           : preset < IM_ARRAYSIZE(names) ? names[preset]
                                                          : "Unavailable preset";
 
-    if (ImGui::BeginCombo("NR model", preview))
+    if (ImGui::BeginCombo(MI18N::Tr("NR model"), preview))
     {
-        if (allowInherit && ImGui::Selectable("Inherit pass 1", inherited))
+        if (allowInherit && ImGui::Selectable(MI18N::Tr("Inherit pass 1"), inherited))
             *opt = std::optional<uint32_t> {};
         for (uint32_t value = 0; value < IM_ARRAYSIZE(names); ++value)
         {
@@ -316,7 +317,7 @@ void RenderModel(Config* config)
     editingPasses = ImGui::IsItemActive();
     if (ImGui::IsItemDeactivatedAfterEdit())
         config->DlssNrPasses = (uint32_t) std::clamp(passes, 1, menuPassLimit);
-    if (ImGui::Checkbox("Unlock up to 10 passes", &unlockPasses))
+    if (ImGui::Checkbox(MI18N::Tr("Unlock up to 10 passes"), &unlockPasses))
     {
         config->DlssNrUnlockPasses = unlockPasses;
         config->DlssNrPasses = std::clamp(config->DlssNrPasses.value_or_default(), 1u, unlockPasses ? 10u : 2u);
@@ -324,7 +325,7 @@ void RenderModel(Config* config)
 
     static unsigned selectedPass = 0;
     const auto selectedLabel = std::format("Pass {}", selectedPass + 1);
-    if (ImGui::BeginCombo("Edit pass", selectedLabel.c_str()))
+    if (ImGui::BeginCombo(MI18N::Tr("Edit pass"), selectedLabel.c_str()))
     {
         for (unsigned pass = 0; pass <= std::size(config->DlssNrPassOverrides); ++pass)
         {
@@ -337,7 +338,7 @@ void RenderModel(Config* config)
         ImGui::EndCombo();
     }
     if (selectedPass >= config->DlssNrPasses.value_or_default())
-        ImGui::TextDisabled("Inactive pass. Settings apply when this pass is enabled.");
+        ImGui::TextDisabled(MI18N::Tr("Inactive pass. Settings apply when this pass is enabled."));
 
     // Distinct widget IDs keep uncommitted slider edits with their selected pass.
     ImGui::PushID((int) selectedPass);
@@ -352,12 +353,12 @@ void RenderModel(Config* config)
         DeferredSlider("Skin structure", &skin, -1.0f, 2.0f,
                        inherited ? config->DlssNrSkinStructure.value_or_default() : -1.0f, inherited);
         bool mask = autoMask.value_or(inherited ? config->DlssNrAutoMask.value_or_default() : true);
-        if (ImGui::Checkbox("Auto skin mask", &mask))
+        if (ImGui::Checkbox(MI18N::Tr("Auto skin mask"), &mask))
             autoMask = mask;
         if (inherited)
         {
             ImGui::SameLine();
-            if (ImGui::SmallButton("Reset##mask"))
+            if (ImGui::SmallButton(MI18N::Tr("Reset##mask")))
                 autoMask = std::optional<bool> {};
         }
         HelpMarker("Model-based skin selection.");
@@ -368,7 +369,7 @@ void RenderModel(Config* config)
     {
         NrModelCombo(&config->DlssNrPreset, false);
         int style = (int) std::min(config->DlssNrStyle.value_or_default(), 2u);
-        if (ImGui::Combo("Style", &style, styles, IM_ARRAYSIZE(styles)))
+        if (ImGui::Combo("Style", &style, MI18N::TrList(styles) , IM_ARRAYSIZE(styles)))
             config->DlssNrStyle = (uint32_t) style;
         tuning(config->DlssNrIntensity, config->DlssNrLocalStructure, config->DlssNrLocalTone,
                config->DlssNrSkinStructure, config->DlssNrAutoMask);
@@ -379,9 +380,9 @@ void RenderModel(Config* config)
         if (selectedPass <= 2)
             NrModelCombo(&pass.preset, true);
         else
-            ImGui::TextDisabled("NR model: inherits pass 1");
+            ImGui::TextDisabled(MI18N::Tr("NR model: inherits pass 1"));
         int style = pass.style.has_value() ? std::clamp((int) pass.style.value(), 0, 2) + 1 : 0;
-        if (ImGui::Combo("Style", &style, inheritedStyles, IM_ARRAYSIZE(inheritedStyles)))
+        if (ImGui::Combo("Style", &style, MI18N::TrList(inheritedStyles) , IM_ARRAYSIZE(inheritedStyles)))
             pass.style = style ? std::optional<uint32_t>(style - 1) : std::nullopt;
         tuning(pass.intensity, pass.structure, pass.tone, pass.skin, pass.autoMask);
     }
@@ -397,7 +398,7 @@ void RenderBlend(Config* config)
                    "Can reduce trails. Off keeps the original history filter.");
         Slider("History confidence threshold", config->DlssNrResidualConfidenceSensitivity, 0.0f, 2.0f, "%.3f", 0.0f);
     }
-    if (ImGui::TreeNode("Halo suppression (experimental)"))
+    if (ImGui::TreeNode(MI18N::Tr("Halo suppression (experimental)")))
     {
         Slider("Dark rims near bright objects", config->DlssNrHaloSuppression, 0.0f, 1.0f, "%.2f", 0.0f);
         Slider("Dark rims near dark objects", config->DlssNrHaloBrightSuppression, 0.0f, 1.0f, "%.2f", 0.0f);
@@ -423,7 +424,7 @@ void RenderBlend(Config* config)
     Slider("Colour strength", config->DlssNrColourStrength, 0.0f, 4.0f, "%.2f", 1.0f);
     HelpMarker("0 = game colours. 1 = model colours. Above 1 boosts saturation.");
 
-    if (ImGui::TreeNode("Skin and environment (final edit)"))
+    if (ImGui::TreeNode(MI18N::Tr("Skin and environment (final edit)")))
     {
         Checkbox("Separate skin / environment controls", config->DlssNrSkinProtection);
         ImGui::BeginDisabled(!config->DlssNrSkinProtection.value_or_default());
@@ -452,14 +453,14 @@ void RenderInspect(Config* config)
         config->DlssNrResidualAcrossRr.value_or_default(), config->DlssNrFinishedPicture.value_or_default());
     if (placement.deferred && (config->DlssNrCompare.value_or_default() || config->DlssNrDebugView.value_or_default() ||
                                config->DlssNrShowSkinMask.value_or_default()))
-        ImGui::TextWrapped("Compare, debug view and skin-mask inspection suspend the separate edit-upscale path.");
+        ImGui::TextWrapped(MI18N::Tr("Compare, debug view and skin-mask inspection suspend the separate edit-upscale path."));
     Checkbox("Hold frame", config->DlssNrHoldFrame);
     HelpMarker(
         "Freeze a frame for NR tuning. Later game effects may update; temporal behaviour is not representative.");
 
     static const char* compareNames[] = { "Off", "Side by side", "Wipe" };
     int compare = (int) config->DlssNrCompare.value_or_default();
-    if (ImGui::Combo("Compare", &compare, compareNames, IM_ARRAYSIZE(compareNames)))
+    if (ImGui::Combo("Compare", &compare, MI18N::TrList(compareNames) , IM_ARRAYSIZE(compareNames)))
         config->DlssNrCompare = (uint32_t) compare;
 
     HelpMarker("Compare the original and NR output.");
@@ -487,7 +488,7 @@ void RenderInspect(Config* config)
     static const char* debugNames[] = { "Off", "Proxy (what the model sees)", "Model output (raw)",
                                         "Difference (amplified)", "Compressed model input" };
     int debugView = (int) config->DlssNrDebugView.value_or_default();
-    if (ImGui::Combo("Debug view", &debugView, debugNames, IM_ARRAYSIZE(debugNames)))
+    if (ImGui::Combo("Debug view", &debugView, MI18N::TrList(debugNames) , IM_ARRAYSIZE(debugNames)))
         config->DlssNrDebugView = (uint32_t) debugView;
 
     HelpMarker("Difference is amplified 20x. Grey means unchanged. Proxy and raw model output use unpacked geometry. "

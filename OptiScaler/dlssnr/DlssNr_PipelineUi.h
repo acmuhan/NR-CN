@@ -1,6 +1,7 @@
 #pragma once
 
 #include <imgui/imgui.h>
+#include <menu/menu_i18n.h>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -39,7 +40,7 @@ struct View
 inline const char* SectionName(Section section)
 {
     static constexpr const char* names[] = { "Placement", "Input", "Model passes", "Apply NR edit" };
-    return names[(int) section];
+    return MI18N::Tr(names[(int) section]);
 }
 
 // Keep both top-level toggles on one row, wrapping their clickable labels in narrow overlays.
@@ -51,7 +52,7 @@ inline bool CheckboxWrapped(const char* label, bool* value, float width)
     bool changed = ImGui::Checkbox("##toggle", value);
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
     ImGui::PushTextWrapPos(right);
-    ImGui::TextUnformatted(label);
+    ImGui::TextUnformatted(MI18N::Tr(label));
     ImGui::PopTextWrapPos();
     if (ImGui::IsItemClicked())
     {
@@ -67,20 +68,20 @@ inline void DrawTimingBar(double nrMs, double frameMs)
 {
     if (!std::isfinite(nrMs) || nrMs < 0.0 || !std::isfinite(frameMs) || frameMs <= 0.0)
     {
-        ImGui::TextDisabled("Waiting for frame timing.");
+        ImGui::TextDisabled(MI18N::Tr("Waiting for frame timing."));
         return;
     }
     const double remaining = std::max(frameMs - nrMs, 0.0);
     const bool overlapping = nrMs > frameMs;
-    ImGui::TextWrapped("NR %.2f ms  |  Rest of frame ~%.2f ms", nrMs, remaining);
+    ImGui::TextWrapped(MI18N::Tr("NR %.2f ms  |  Rest of frame ~%.2f ms"), nrMs, remaining);
     const auto text = ImGui::GetStyleColorVec4(ImGuiCol_Text);
     ImGui::PushStyleColor(ImGuiCol_PlotHistogram, ImVec4(text.x * 0.20f, text.y * 0.55f, text.z * 0.25f, text.w));
     ImGui::ProgressBar(float(nrMs / std::max(frameMs, nrMs)), ImVec2(-1.0f, ImGui::GetFontSize()), "");
     ImGui::PopStyleColor();
     if (ImGui::IsItemHovered())
-        ImGui::SetTooltip("NR GPU time versus frame interval. Work can overlap.");
+        ImGui::SetTooltip(MI18N::Tr("NR GPU time versus frame interval. Work can overlap."));
     ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextDisabled("Rendered frame: %.2f ms%s", frameMs,
+    ImGui::TextDisabled(MI18N::Tr("Rendered frame: %.2f ms%s"), frameMs,
                         overlapping ? " (NR overlaps/exceeds this interval)" : "");
     ImGui::PopTextWrapPos();
 }
