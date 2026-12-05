@@ -7,6 +7,8 @@ msbuild defaults, so byte escapes are the only form that cannot be mangled.
 """
 import json
 import pathlib
+import shutil
+import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LOCALE = ROOT / "OptiScaler" / "menu" / "locale" / "zh_CN.json"
@@ -113,6 +115,15 @@ def main() -> None:
     for en, zh in table.items():
         rows.append(f"    {{ {literal(en)},\n      {literal(zh)} }},")
     OUT.write_text(HEADER + "\n".join(rows) + "\n" + FOOTER, encoding="ascii", newline="\n")
+
+    # The repository runs a clang-format check over OptiScaler/, so keep the generated
+    # file in that style. The entry table itself is inside a clang-format off/on block.
+    formatter = shutil.which("clang-format")
+    if formatter:
+        subprocess.run([formatter, "-i", str(OUT)], check=True)
+    else:
+        print("clang-format not found; the generated file may fail the format check")
+
     print(f"{OUT.relative_to(ROOT)}: {len(table)} entries")
 
 

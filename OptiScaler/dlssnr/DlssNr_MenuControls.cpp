@@ -132,8 +132,9 @@ static void RenderSpatial(Config* config)
     }
     Checkbox("Show centre outline", config->DlssNrSpatialShowCenter);
     Checkbox("Show working region outline", config->DlssNrSpatialShowWork);
-    ImGui::TextWrapped(MI18N::Tr("Centre detail follows Model resolution. Strong edge compression can soften detail or shimmer "
-                       "during movement."));
+    ImGui::TextWrapped(
+        MI18N::Tr("Centre detail follows Model resolution. Strong edge compression can soften detail or shimmer "
+                  "during movement."));
 }
 
 void RenderInput(Config* config)
@@ -201,7 +202,8 @@ void RenderInput(Config* config)
     int reversible = (int) config->DlssNrReversibleMode.value_or_default();
     if (reversible < 0 || reversible > 4)
         reversible = 0;
-    if (ImGui::Combo(MI18N::Tr("HDR mapping (experimental)"), &reversible, MI18N::TrList(reversibleNames, IM_ARRAYSIZE(reversibleNames))))
+    if (ImGui::Combo(MI18N::Tr("HDR mapping (experimental)"), &reversible,
+                     MI18N::TrList(reversibleNames, IM_ARRAYSIZE(reversibleNames))))
         config->DlssNrReversibleMode = (uint32_t) reversible;
 
     HelpMarker("HDR mapping curve. Replace bypasses strength and highlight controls.");
@@ -212,7 +214,7 @@ void RenderInput(Config* config)
     const char* exposureNames[] = { "Manual", "Game exposure", "Automatic HDR exposure" };
     const auto source = config->DlssNrWhitePointSource.value_or_default();
     int selected = source == 3 ? 2 : source == 1 ? 1 : 0;
-    if (ImGui::Combo(MI18N::Tr("White point source"), &selected, MI18N::TrList(exposureNames, 3))
+    if (ImGui::Combo(MI18N::Tr("White point source"), &selected, MI18N::TrList(exposureNames, 3)))
         config->DlssNrWhitePointSource = selected == 2 ? 3u : static_cast<unsigned>(selected);
     if (selected)
     {
@@ -453,7 +455,8 @@ void RenderInspect(Config* config)
         config->DlssNrResidualAcrossRr.value_or_default(), config->DlssNrFinishedPicture.value_or_default());
     if (placement.deferred && (config->DlssNrCompare.value_or_default() || config->DlssNrDebugView.value_or_default() ||
                                config->DlssNrShowSkinMask.value_or_default()))
-        ImGui::TextWrapped(MI18N::Tr("Compare, debug view and skin-mask inspection suspend the separate edit-upscale path."));
+        ImGui::TextWrapped(
+            MI18N::Tr("Compare, debug view and skin-mask inspection suspend the separate edit-upscale path."));
     Checkbox("Hold frame", config->DlssNrHoldFrame);
     HelpMarker(
         "Freeze a frame for NR tuning. Later game effects may update; temporal behaviour is not representative.");

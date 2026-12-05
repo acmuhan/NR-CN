@@ -2432,7 +2432,7 @@ void MenuCommon::RenderMainMenuHeaderMessages(RenderMenuContext& ctx)
             std::string joinedUpscalers(joined.begin(), joined.end());
 
             ImGui::Text(MI18N::Tr("Please select %s as upscaler from game\noptions and load a save game "
-                        "to enable Opti settings.\nUpscalers don't always work in menus."),
+                                  "to enable Opti settings.\nUpscalers don't always work in menus."),
                         joinedUpscalers.c_str());
 
             if (config->UseHQFont.value_or_default())
@@ -2444,15 +2444,18 @@ void MenuCommon::RenderMainMenuHeaderMessages(RenderMenuContext& ctx)
 
             if (primaryGpu.dlssCapable)
             {
-                ImGui::Text(MI18N::Tr("nvngx_dlss : %s"), state.NVNGX_DLSS_Path.has_value() ? "Exists" : "Doesn't Exist");
+                ImGui::Text(MI18N::Tr("nvngx_dlss : %s"),
+                            state.NVNGX_DLSS_Path.has_value() ? "Exists" : "Doesn't Exist");
                 ImGui::SameLine(0.0f, 16.0f);
-                ImGui::Text(MI18N::Tr("nvngx_dlssd : %s"), state.NVNGX_DLSSD_Path.has_value() ? "Exists" : "Doesn't Exist");
+                ImGui::Text(MI18N::Tr("nvngx_dlssd : %s"),
+                            state.NVNGX_DLSSD_Path.has_value() ? "Exists" : "Doesn't Exist");
             }
             else
             {
                 ImGui::Text(MI18N::Tr("nvngx.dll: %s"), state.nvngxExists ? "Exists" : "Doesn't Exist");
                 ImGui::SameLine(0.0f, 16.0f);
-                ImGui::Text(MI18N::Tr("nvngx replacement: %s"), state.nvngxReplacement.has_value() ? "Exists" : "Doesn't Exist");
+                ImGui::Text(MI18N::Tr("nvngx replacement: %s"),
+                            state.nvngxReplacement.has_value() ? "Exists" : "Doesn't Exist");
             }
 
             ImGui::Text(MI18N::Tr("libxess: %s"),
@@ -2462,16 +2465,19 @@ void MenuCommon::RenderMainMenuHeaderMessages(RenderMenuContext& ctx)
             ImGui::SameLine(0.0f, 16.0f);
             ImGui::Text(MI18N::Tr("FSR 3.1: %s"), FfxApiProxy::Dx12Module() != nullptr ? "Exists" : "Doesn't Exist");
             ImGui::SameLine(0.0f, 16.0f);
-            ImGui::Text(MI18N::Tr("FSR 3.1 SR: %s"), FfxApiProxy::Dx12Module_SR() != nullptr ? "Exists" : "Doesn't Exist");
+            ImGui::Text(MI18N::Tr("FSR 3.1 SR: %s"),
+                        FfxApiProxy::Dx12Module_SR() != nullptr ? "Exists" : "Doesn't Exist");
             ImGui::SameLine(0.0f, 16.0f);
-            ImGui::Text(MI18N::Tr("FSR 3.1 FG: %s"), FfxApiProxy::Dx12Module_FG() != nullptr ? "Exists" : "Doesn't Exist");
+            ImGui::Text(MI18N::Tr("FSR 3.1 FG: %s"),
+                        FfxApiProxy::Dx12Module_FG() != nullptr ? "Exists" : "Doesn't Exist");
 
             ImGui::Spacing();
         }
         else
         {
             ImGui::Spacing();
-            ImGui::Text(MI18N::Tr("Can't find nvngx.dll and libxess.dll and FSR inputs\nUpscaling support will NOT work."));
+            ImGui::Text(
+                MI18N::Tr("Can't find nvngx.dll and libxess.dll and FSR inputs\nUpscaling support will NOT work."));
             ImGui::Spacing();
 
             if (config->UseHQFont.value_or_default())
@@ -2787,7 +2793,8 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
                         currentColorSpace = 1;
 
                     ImGui::SetNextItemWidth(150.0f * menuResScale);
-                    if (ImGui::Combo(MI18N::Tr("Input Color Space"), &currentColorSpace, MI18N::TrList(colorSpaces, IM_ARRAYSIZE(colorSpaces))))
+                    if (ImGui::Combo(MI18N::Tr("Input Color Space"), &currentColorSpace,
+                                     MI18N::TrList(colorSpaces, IM_ARRAYSIZE(colorSpaces))))
                     {
                         bool isSrgb = (currentColorSpace == 2);
                         bool isPq = (currentColorSpace == 3);
@@ -2824,7 +2831,8 @@ void MenuCommon::RenderActiveUpscalerSettings(RenderMenuContext& ctx)
                         currentPresetIdx = 0;
 
                     ImGui::SetNextItemWidth(150.0f * menuResScale);
-                    if (ImGui::Combo(MI18N::Tr("FSR4 Preset"), &currentPresetIdx, MI18N::TrList(presets, IM_ARRAYSIZE(presets))))
+                    if (ImGui::Combo(MI18N::Tr("FSR4 Preset"), &currentPresetIdx,
+                                     MI18N::TrList(presets, IM_ARRAYSIZE(presets))))
                     {
                         if (currentPresetIdx == 0)
                             config->Fsr4Preset.reset();
@@ -3337,7 +3345,8 @@ void MenuCommon::RenderFrameGenerationSelection(RenderMenuContext& ctx)
         else if (status.AdvertiseMatched && status.ValidateMatched && status.KernelsRewritten)
             ImGui::TextWrapped(MI18N::Tr("DLSSG %s: RTX 40 MFG unlock applied."), status.SnippetVersion.c_str());
         else
-            ImGui::TextWrapped(MI18N::Tr("DLSSG %s: unlock unavailable for this runtime."), status.SnippetVersion.c_str());
+            ImGui::TextWrapped(MI18N::Tr("DLSSG %s: unlock unavailable for this runtime."),
+                               status.SnippetVersion.c_str());
 
         if (status.ModuleFound && status.PluginCeiling[0] != '\0')
             ImGui::TextWrapped(MI18N::Tr("Streamline plugin ceiling: %s."), status.PluginCeiling);
@@ -4155,7 +4164,8 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
 
                         auto fpWaitForSingleObjectOnFence =
                             config->FGFPTAllowWaitForSingleObjectOnFence.value_or_default();
-                        if (ImGui::Checkbox(MI18N::Tr("Enable WaitForSingleObjectOnFence"), &fpWaitForSingleObjectOnFence))
+                        if (ImGui::Checkbox(MI18N::Tr("Enable WaitForSingleObjectOnFence"),
+                                            &fpWaitForSingleObjectOnFence))
                         {
                             config->FGFPTAllowWaitForSingleObjectOnFence = fpWaitForSingleObjectOnFence;
                         }
@@ -4856,7 +4866,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             else if (ReflexHooks::dlssgFrameCountToGenerate() == 0 && !dmfgActive)
             {
                 ImGui::Text(MI18N::Tr("Please select DLSS Frame Generation in the game options\n"
-                            "You might need to select DLSS first"));
+                                      "You might need to select DLSS first"));
             }
 
             if (state.swapchainApi == DX12)
@@ -4911,8 +4921,8 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             {
                 auto featureVer = Nvngx_FG::version();
                 auto antighostingVer = Nvngx_FG::extraVersion();
-                ImGui::Text(MI18N::Tr("DE Ver: %d.%d.%d.%d   GB Ver: %d.%d"), featureVer.major, featureVer.minor, featureVer.patch,
-                            featureVer.reserved, antighostingVer.major, antighostingVer.minor);
+                ImGui::Text(MI18N::Tr("DE Ver: %d.%d.%d.%d   GB Ver: %d.%d"), featureVer.major, featureVer.minor,
+                            featureVer.patch, featureVer.reserved, antighostingVer.major, antighostingVer.minor);
 
                 static std::vector<FlagDefinition> common_flags = {
                     { "Antighosting (GB)", 0x00100000, "Enable anti-ghosting correction" },
@@ -5119,7 +5129,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             {
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "OFF");
                 ImGui::Text(MI18N::Tr("Please select FSR Frame Generation in the game options\n"
-                            "You might need to select FSR first"));
+                                      "You might need to select FSR first"));
             }
         }
 
@@ -5165,7 +5175,7 @@ void MenuCommon::RenderFrameGenerationRuntimeSettings(RenderMenuContext& ctx)
             {
                 ImGui::TextColored(toneMapColor(ImVec4(1.f, 0.f, 0.f, 1.f)), "OFF");
                 ImGui::Text(MI18N::Tr("Please select DLSS Frame Generation in the game options\n"
-                            "You might need to select DLSS first"));
+                                      "You might need to select DLSS first"));
             }
         }
     }
@@ -5632,7 +5642,8 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
             ImGui::Spacing();
             ImGui::Spacing();
 
-            if (bool rcas = config->RcasEnabled.value_or(rcasEnabled); ImGui::Checkbox(MI18N::Tr("Enable RCAS/DA"), &rcas))
+            if (bool rcas = config->RcasEnabled.value_or(rcasEnabled);
+                ImGui::Checkbox(MI18N::Tr("Enable RCAS/DA"), &rcas))
                 config->RcasEnabled = rcas;
 
             ShowHelpMarker("Enable OptiScaler's sharpening filter\n"
@@ -5657,7 +5668,8 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
 
             ImGui::SameLine(0.0f, 6.0f);
 
-            if (ImGui::RadioButton(MI18N::Tr("Depth Aware (RCAS)"), &sharpnessShader, (int32_t) SharpenShader::DepthAware))
+            if (ImGui::RadioButton(MI18N::Tr("Depth Aware (RCAS)"), &sharpnessShader,
+                                   (int32_t) SharpenShader::DepthAware))
             {
                 Config::Instance()->SharpnessShader = SharpenShader::DepthAware;
             }
@@ -5706,7 +5718,8 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
                     ScopedIndent indent {};
                     ImGui::Spacing();
 
-                    if (bool clamp = config->DAClampOutput.value_or(false); ImGui::Checkbox(MI18N::Tr("Clamp Output"), &clamp))
+                    if (bool clamp = config->DAClampOutput.value_or(false);
+                        ImGui::Checkbox(MI18N::Tr("Clamp Output"), &clamp))
                     {
                         if (clamp)
                             config->DAClampOutput = true;
@@ -6041,7 +6054,8 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
             bool autoExposureDisabled = state.api == API::DX11 && currentBackend == Upscaler::XeSS;
             ImGui::BeginDisabled(autoExposureDisabled);
 
-            if (bool autoExposure = currentFeature->AutoExposure(); ImGui::Checkbox(MI18N::Tr("Auto Exposure"), &autoExposure))
+            if (bool autoExposure = currentFeature->AutoExposure();
+                ImGui::Checkbox(MI18N::Tr("Auto Exposure"), &autoExposure))
             {
                 config->AutoExposure = autoExposure;
                 ReInitUpscaler();
@@ -6094,7 +6108,8 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
                 if (ImGui::BeginTable("init2", 2, ImGuiTableFlags_SizingStretchProp))
                 {
                     ImGui::TableNextColumn();
-                    if (bool depth = currentFeature->DepthInverted(); ImGui::Checkbox(MI18N::Tr("Depth Inverted"), &depth))
+                    if (bool depth = currentFeature->DepthInverted();
+                        ImGui::Checkbox(MI18N::Tr("Depth Inverted"), &depth))
                     {
                         config->DepthInverted = depth;
                         ReInitUpscaler();
@@ -6132,7 +6147,8 @@ void MenuCommon::RenderActiveImageSettings(RenderMenuContext& ctx)
 
                     ImGui::TableNextColumn();
 
-                    if (bool jitter = currentFeature->JitteredMV(); ImGui::Checkbox(MI18N::Tr("Jitter Cancellation"), &jitter))
+                    if (bool jitter = currentFeature->JitteredMV();
+                        ImGui::Checkbox(MI18N::Tr("Jitter Cancellation"), &jitter))
                     {
                         config->JitterCancellation = jitter;
                         ReInitUpscaler();
@@ -6388,7 +6404,8 @@ void MenuCommon::RenderLoggingSettings(RenderMenuContext& ctx)
         }
 
         ImGui::SameLine(0.0f, 6.0f);
-        if (bool toConsole = config->LogToConsole.value_or_default(); ImGui::Checkbox(MI18N::Tr("To Console"), &toConsole))
+        if (bool toConsole = config->LogToConsole.value_or_default();
+            ImGui::Checkbox(MI18N::Tr("To Console"), &toConsole))
         {
             config->LogToConsole = toConsole;
             PrepareLogger();
@@ -7223,18 +7240,18 @@ void MenuCommon::RenderApiAndTextureSettings(RenderMenuContext& ctx)
             {
                 if (config->MipmapBiasFixedOverride.value_or_default())
                 {
-                    ImGui::Text(MI18N::Tr("Current : %.3f / %.3f, Target: %.3f"), state.lastMipBias, state.lastMipBiasMax,
-                                config->MipmapBiasOverride.value());
+                    ImGui::Text(MI18N::Tr("Current : %.3f / %.3f, Target: %.3f"), state.lastMipBias,
+                                state.lastMipBiasMax, config->MipmapBiasOverride.value());
                 }
                 else if (config->MipmapBiasScaleOverride.value_or_default())
                 {
-                    ImGui::Text(MI18N::Tr("Current : %.3f / %.3f, Target: Base * %.3f"), state.lastMipBias, state.lastMipBiasMax,
-                                config->MipmapBiasOverride.value());
+                    ImGui::Text(MI18N::Tr("Current : %.3f / %.3f, Target: Base * %.3f"), state.lastMipBias,
+                                state.lastMipBiasMax, config->MipmapBiasOverride.value());
                 }
                 else
                 {
-                    ImGui::Text(MI18N::Tr("Current : %.3f / %.3f, Target: Base + %.3f"), state.lastMipBias, state.lastMipBiasMax,
-                                config->MipmapBiasOverride.value());
+                    ImGui::Text(MI18N::Tr("Current : %.3f / %.3f, Target: Base + %.3f"), state.lastMipBias,
+                                state.lastMipBiasMax, config->MipmapBiasOverride.value());
                 }
             }
             else
@@ -8080,9 +8097,8 @@ void MenuCommon::Init(HWND InHwnd, bool isUWP)
 
         if (Config::Instance()->TTFFontPath.has_value())
         {
-            io.FontDefault =
-                atlas->AddFontFromFileTTF(wstring_to_string(Config::Instance()->TTFFontPath.value()).c_str(),
-                                          fontSize, &fontConfig, zhRanges);
+            io.FontDefault = atlas->AddFontFromFileTTF(
+                wstring_to_string(Config::Instance()->TTFFontPath.value()).c_str(), fontSize, &fontConfig, zhRanges);
         }
         else
         {

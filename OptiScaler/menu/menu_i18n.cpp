@@ -75,7 +75,7 @@ const char* TrList(const char* items)
         const char* end = cursor;
         while (*end != '\0')
             ++end;
-        buffer.append(Tr(cursor, (std::size_t)(end - cursor)));
+        buffer.append(Tr(cursor, (std::size_t) (end - cursor)));
         buffer.push_back('\0');
         cursor = end + 1;
     }

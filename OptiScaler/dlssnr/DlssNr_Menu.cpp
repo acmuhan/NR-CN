@@ -77,15 +77,17 @@ static void RenderStatus(Config* config)
         }
         else if (feature && feature->Api() == API::DX11 && !feature->IsWithDx12())
         {
-            ImGui::TextWrapped(MI18N::Tr("NR needs the D3D12 bridge on D3D11. Choose an upscaler marked w/Dx12 and restart."));
+            ImGui::TextWrapped(
+                MI18N::Tr("NR needs the D3D12 bridge on D3D11. Choose an upscaler marked w/Dx12 and restart."));
         }
         else if (nativeVk && ResolvePlacement(config->DlssNrRunBeforeSr.value_or_default(),
                                               config->DlssNrDeferredDlss.value_or_default(),
                                               config->DlssNrResidualAcrossRr.value_or_default(), finishedPicture)
                                  .deferred)
         {
-            ImGui::TextWrapped(MI18N::Tr("The private edit-upscale path requires DirectX 12 or its bridge. Disable separate edit "
-                               "upscaling to use native Vulkan NR."));
+            ImGui::TextWrapped(
+                MI18N::Tr("The private edit-upscale path requires DirectX 12 or its bridge. Disable separate edit "
+                          "upscaling to use native Vulkan NR."));
         }
         else
             ImGui::TextUnformatted(MI18N::Tr("Waiting for the upscaler to run."));
@@ -102,7 +104,8 @@ static void RenderStatus(Config* config)
         ImGui::PushStyleColor(ImGuiCol_Text,
                               ImVec4(textColor.x * 0.55f, textColor.y * 0.80f, textColor.z * 0.55f, textColor.w));
         if (ms.has_value())
-            ImGui::Text(MI18N::Tr("Running%s - %.2f ms elapsed%s"), vulkan ? " natively on Vulkan" : "", ms.value(), runSuffix);
+            ImGui::Text(MI18N::Tr("Running%s - %.2f ms elapsed%s"), vulkan ? " natively on Vulkan" : "", ms.value(),
+                        runSuffix);
         else if (vulkan)
             // Measured but not yet read: the first few frames are still in the query ring.
             ImGui::Text(MI18N::Tr("Running natively on Vulkan - %llu frames%s"), vk.frames, runSuffix);
@@ -113,8 +116,9 @@ static void RenderStatus(Config* config)
         ImGui::SameLine();
         ImGui::TextDisabled(MI18N::Tr("(?)"));
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-            ImGui::SetTooltip(MI18N::Tr("Time between the start and end of NR on the GPU, including delays while other work "
-                              "runs.\nCompare FPS to check the effect on game performance."));
+            ImGui::SetTooltip(
+                MI18N::Tr("Time between the start and end of NR on the GPU, including delays while other work "
+                          "runs.\nCompare FPS to check the effect on game performance."));
 
         if (ms.has_value())
         {
@@ -155,8 +159,9 @@ void RenderMenu(Config* config, float menuResScale)
         if (PipelineUi::CheckboxWrapped("Apply model", &applyModel, toggleWidth))
             config->DlssNrApplyModel = applyModel;
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip(MI18N::Tr("Show or hide the NR effect. The model still runs when hidden.\nDisable Enable Neural "
-                              "Rendering to stop its GPU cost."));
+            ImGui::SetTooltip(
+                MI18N::Tr("Show or hide the NR effect. The model still runs when hidden.\nDisable Enable Neural "
+                          "Rendering to stop its GPU cost."));
 
         const auto feature = State::Instance().currentFeature;
         const bool rayReconstruction = feature && feature->GetUpscalerType() == Upscaler::DLSSD;
@@ -185,8 +190,8 @@ void RenderMenu(Config* config, float menuResScale)
             DlssNr::RetryAfterFailure();
         }
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip(
-                MI18N::Tr("Apply NR after game effects and HUD. Early generation carries the edit through a separate upscaler."));
+            ImGui::SetTooltip(MI18N::Tr(
+                "Apply NR after game effects and HUD. Early generation carries the edit through a separate upscaler."));
 
         placement = ResolvePlacement(config->DlssNrRunBeforeSr.value_or_default(),
                                      config->DlssNrDeferredDlss.value_or_default(),
@@ -201,8 +206,8 @@ void RenderMenu(Config* config, float menuResScale)
                 config->DlssNrRunBeforeSr = deferred;
         }
         if (ImGui::IsItemHovered())
-            ImGui::SetTooltip(
-                MI18N::Tr("Keep the game's SR/RR input clean and upscale only the NR edit with a separate non-RR backend."
+            ImGui::SetTooltip(MI18N::Tr(
+                "Keep the game's SR/RR input clean and upscale only the NR edit with a separate non-RR backend."
                 "\nApply after upscale, or at presentation when finished-picture mode is enabled."));
         ImGui::Spacing();
 

@@ -1074,10 +1074,7 @@ const std::unordered_map<std::string_view, const char*>& Index()
 }
 } // namespace
 
-std::size_t EntryCount()
-{
-    return sizeof(kEntries) / sizeof(kEntries[0]);
-}
+std::size_t EntryCount() { return sizeof(kEntries) / sizeof(kEntries[0]); }
 
 const char* Tr(const char* en)
 {
